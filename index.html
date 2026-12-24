@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1622);--card:light-dark(#f1f5fa,#15243a);--ink:light-dark(#10202f,#eaf1f8);--soft:light-dark(#4b5d70,#a9bacb);--line:light-dark(#d3dde8,#2a3d55);--sign:#0b4a8f;--go:light-dark(#0b4a8f,#8fc3ff);--sea:light-dark(#cfe3f3,#0a1a2b);--land:light-dark(#fbfaf5,#1f3047);--c1:#0a7a4b;--c2:#a35a00;--c3:#b3261e;--c0:#5a6875}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1622);--card:light-dark(#f1f5fa,#15243a);--ink:light-dark(#10202f,#eaf1f8);--soft:light-dark(#4b5d70,#a9bacb);--line:light-dark(#d3dde8,#2a3d55);--sign:#0b4a8f;--go:light-dark(#0b4a8f,#8fc3ff);--sea:light-dark(#cfe3f3,#0a1a2b);--land:light-dark(#fbfaf5,#1f3047);--c1:#0a7a4b;--c2:#a35a00;--c3:#b3261e;--c4:#560b4a;--c0:#5a6875}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -118,7 +118,8 @@ const cost=(q,w)=>{const E=+st.kwh||20;return(q.fee||0)+q.hi*Math.max(0,E-(q.fre
 function km(a,b){const R=Math.PI/180,h=Math.sin((b[0]-a[0])*R/2)**2+Math.cos(a[0]*R)*Math.cos(b[0]*R)*Math.sin((b[1]-a[1])*R/2)**2;return 12742*Math.asin(Math.sqrt(h))}
 // mid = middle of the map once you have moved it yourself; until then everything is measured from your address.
 let mid=null,usr=false;const home=()=>st.pos||TOWNS[st.from]||TOWNS.Napier,pos=()=>mid||home();
-const band=b=>b.q?(b.eff<=.6?1:b.eff<=.86?2:3):0;
+// Colours: 1 green, 2 amber, 3 red, 4 dark purple for over $1 a kWh (listed price, or once fees and per-minute charges are added).
+const band=b=>b.q?(b.q.hi>1||b.eff>1.0001?4:b.eff<=.6?1:b.eff<=.86?2:3):0;
 const money=v=>'$'+v.toFixed(2),ptxt=q=>!q.hi&&!q.min?'Free':q.lo==q.hi?money(q.lo):money(q.lo)+'–'+q.hi.toFixed(2);
 // A site can have several rates: grouped here by price, fastest plug first. isAC: slower plugs where you bring your own cable.
 const isAC=k=>/^Type/.test(k.p),cls=k=>(isAC(k)?'AC':'DC')+(k.w||''),ask=(r,k)=>{const m=mine[r.id+'|'+cls(k)]??mine[r.id];return m!=null?{lo:m,hi:m,mine:1,note:'Your price'}:k.r};
@@ -149,7 +150,7 @@ function draw(keep){if(!keep)shown=30;store.set('ncf',st);view=calc();total();
 <p class="b"><strong>${dk(b.d)} km</strong>${T.some(t=>t.q)?` · ${esc(st.kwh)} kWh costs ${T.filter(t=>t.q).map(t=>`${t.q.lo!=t.q.hi?'up to ':'about '}<strong>${money(cost(t.q,t.w))}</strong>${T.length>1?' on '+tk(t):''}`).join(', ')}`:''}</p>${ns.map(n=>`<p class="b">${esc(n)}</p>`).join('')}${r.w?`<p class="b"><strong>${esc(r.w)}</strong></p>`:''}${r.m?`<p class="b">${esc(r.m)}</p>`:''}<p class="b">${ks}</p><p class="b">Price from: ${q?.mine?'you':q?.site&&!r.i?'drivers on PlugShare':q?.site?"ChargeNet's own list for this site, 25 December 2026":q&&TS[r.ref]?'Tesla\'s page for this site, December 2026':q?'usual '+esc(r.c)+' price':r.free?'not found. OpenStreetMap lists it as free':'not found'}.</p>
 <div class="act">${links(r)}<button data-m="${i}">Show on map</button><button data-f="${i}">Fix price</button></div></li>`}).join('');
   $('more').hidden=view.length<=shown;document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==st.sort));pins()}
-const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim(),COL=[ '#5a6875','#0a7a4b','#a35a00','#b3261e'];
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim(),COL=[ '#5a6875','#0a7a4b','#a35a00','#b3261e','#560b4a'];
 const pin=(b,z)=>{const T=tiers(b.r),m=q=>q?(q.hi||q.min?money(q.hi)+(q.min?(z>=13?' + '+Math.round(q.min*1000)/10+'c/min':'+'):''):'Free'):'?';return T.length<2?m(b.q)+(z>=13&&b.k.w?` <i>${b.k.w} kW</i>`:''):T.slice(0,3).map((t,i)=>`<b${i?' class="s"':''}>${m(t.q)} <i>${z<12&&t.w?t.w+' kW':tk(t)}</i></b>`).join('')};
 let on=new Set();let dot=null,tag=null;function pins(add){if(!map)return;if(add!==true){layer.clearLayers();on=new Set()}const z=map.getZoom(),B=map.getBounds().pad(.5),P=home();
   for(let i=view.length;i--;){const b=view[i],ll=[b.r.y,b.r.x];if(on.has(b.r)||!B.contains(ll))continue;on.add(b.r);
