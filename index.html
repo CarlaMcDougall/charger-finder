@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en-NZ"><head><meta charset="utf-8">
+<title>NZ charger finder</title>
+<meta name="claude:search" content="A finder for public electric car chargers across New Zealand. Type a starting address, then sort chargers by price per kWh, distance or speed in kW on a map and a list. Shows the cost of a top-up, plug types and directions. Blue road-sign look. Also called an EV charging price comparison or charging station map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b4a8f">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1622);--card:light-dark(#f1f5fa,#15243a);--ink:light-dark(#10202f,#eaf1f8);--soft:light-dark(#4b5d70,#a9bacb);--line:light-dark(#d3dde8,#2a3d55);--sign:#0b4a8f;--go:light-dark(#0b4a8f,#8fc3ff);--sea:light-dark(#cfe3f3,#0a1a2b);--land:light-dark(#fbfaf5,#1f3047);--c1:#0a7a4b;--c2:#a35a00;--c3:#b3261e;--c0:#5a6875}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}select{width:100%}
+:focus-visible{outline:3px solid #ffc928;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--sign);color:#fff;padding:8px 12px 10px}
+header>div{max-width:1240px;margin:auto}
+h1{font-size:20px;line-height:1.1;margin:0 0 6px;font-weight:700}
+.from{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.from label{font-size:13px;font-weight:500}.from{align-items:center;position:relative;z-index:1200}
+.ad{flex:1;position:relative}.ad input{width:100%;border:0;padding:0 44px 0 12px;font-size:16px}#clr{position:absolute;right:0;top:0;border:0;background:none;color:var(--soft);font-size:24px;padding:0 14px}
+#sug{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border-radius:8px;box-shadow:0 4px 18px #0007;max-height:55vh;overflow:auto}#sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);padding:9px 12px;font-weight:600;font-size:15px}#sug small{display:block;font-weight:400;color:var(--soft);font-size:13px}#sug p{margin:0;padding:12px;font-size:14px}
+.sort{display:flex;margin-top:8px;background:#073568;border-radius:10px;padding:4px}
+.sort button{flex:1;border:0;background:none;color:#fff;padding:0 4px;font-size:15px;min-height:40px}
+.sort [aria-pressed=true]{background:#ffc928;color:#10202f}
+</style>
+<header><div><h1>NZ charger finder</h1>
+<div class="from"><label for="from">Start from</label><div class="ad"><input id="from" type="text" autocomplete="off" enterkeyhint="search" placeholder="Address, town or business" aria-controls="sug"><button id="clr" aria-label="Clear the address">×</button><div id="sug" hidden></div></div></div>
+<div class="sort" role="group" aria-label="Sort by"><button data-s="price">Cheapest</button><button data-s="dist">Nearest</button><button data-s="kw">Fastest</button></div></div></header>
+<style>
+main{max-width:1240px;margin:auto;padding:0 16px 32px}
+#map{height:70vh;min-height:420px;margin:0 -16px;background:var(--sea);z-index:0}
+.f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 0}
+.f label{font-size:13px;font-weight:500;color:var(--soft)}.f select,.f input[type=number]{width:100%;margin-top:2px}select,.f input[type=number]{font-size:12.5px;min-height:40px;padding:0 4px}
+.f .chk{grid-column:1/-1;display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px}.chk small{color:var(--soft)}.chk input{width:22px;min-height:22px}
+#sum{font-weight:600;font-size:18px;margin:4px 0 10px}
+#mapbox{position:relative;margin:0 -16px;z-index:0}#mapbox #map{margin:0}
+#mid{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:890;pointer-events:none;border:3px solid #d21f5b;border-radius:50%;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff}#mid::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#d21f5b}
+#gps{position:absolute;right:12px;bottom:30px;z-index:900;display:flex;align-items:center;gap:8px;min-height:50px;border:3px solid #fff;border-radius:26px;background:#0b4a8f;color:#fff;padding:0 18px 0 14px;box-shadow:0 2px 8px #0006}#gps[aria-busy=true]{opacity:.75}
+#msg{position:absolute;left:12px;right:12px;top:12px;z-index:950;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px 14px;box-shadow:0 2px 12px #0006;font-size:15px}#msg p{margin:0 0 10px}#msg div{display:flex;gap:8px;flex-wrap:wrap}#msg a,#msg button{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--go);font-weight:600;font-size:15px;text-decoration:none}
+.pill{background:var(--c);color:#fff;font:700 13px/1 Barlow,sans-serif;border-radius:12px;padding:5px 7px;border:2px solid #fff;white-space:nowrap;position:absolute;transform:translate(-50%,calc(-100% - 9px))}.pill b{display:block;font-weight:700}.pill i{font-style:normal;font-weight:500;font-size:11px}.pill .s{font-size:11.5px;margin-top:3px;padding-top:3px;border-top:1px solid #fff7}.pill::after{content:'';position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top:9px solid var(--c)}
+.me{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#1266d6;border:4px solid #fff;box-shadow:0 0 0 3px #1266d6,0 0 0 14px #1266d633}
+.mel{position:absolute;top:20px;transform:translateX(-50%);background:#1266d6;color:#fff;font:700 13px/1 Barlow,sans-serif;padding:5px 8px;border-radius:6px;white-space:nowrap}
+.leaflet-popup-content{font:15px/1.4 Barlow,sans-serif}.leaflet-popup-content a{color:#0b4a8f;font-weight:600}
+@media(min-width:900px){main{display:grid;grid-template-columns:1.2fr 1fr;gap:0 24px}#mapbox{height:calc(100vh - 40px);position:sticky;top:20px;margin:20px 0;grid-row:1/9}#map{height:100%;border-radius:12px}.r{grid-column:2}}
+</style>
+<main><div id="mapbox"><div id="map" role="region" aria-label="Map of chargers"></div><span id="mid" hidden aria-hidden="true"></span><button id="gps"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffc928" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="#ffc928"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>Near me</button><div id="msg" role="alert" hidden></div></div>
+<div class="r"><div class="f">
+<label for="km">Within<select id="km"><option value="10">10 km</option><option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option><option value="250">250 km</option><option value="9999">All of NZ</option></select></label>
+<label for="max">Price per kWh<select id="max"><option value="9">Any price</option><option value=".5">Up to 50c</option><option value=".6">Up to 60c</option><option value=".8">Up to 80c</option><option value=".9">Up to 90c</option></select></label>
+<label for="min">Speed<select id="min"><option value="0">Any speed</option><option value="20">20+ kW</option><option value="50">50+ kW</option><option value="100">100+ kW</option><option value="150">150+ kW</option></select></label>
+<label for="plug">Plug<select id="plug"><option value="">Any plug</option><option>CCS</option><option>Type 2</option><option>CHAdeMO</option></select></label>
+<label for="co">Company<select id="co"><option value="">All</option></select></label>
+<label for="kwh">Top-up (kWh)<input id="kwh" type="number" inputmode="numeric" min="1" max="150"></label>
+<label class="chk" for="ok"><input id="ok" type="checkbox"><span>Hide chargers that are out of service <small>(checked 25 December, 11 am)</small></span></label></div>
+<p id="sum" role="status">Loading chargers…</p>
+<style>
+#list{list-style:none;margin:0;padding:0}
+#list li{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px}
+#list h2{font-size:19px;line-height:1.2;margin:0}#list p{margin:0;color:var(--soft);font-size:15px}
+.p{text-align:right;color:#fff;background:var(--c);border-radius:8px;padding:7px 10px;font-weight:700;font-size:20px;line-height:1.1;align-self:start;grid-row:1/3;grid-column:2}.p small{display:block;font-size:13px;font-weight:500}.p2{font-size:15px;border-top:1px solid #fff6;margin-top:5px;padding-top:5px}.p2 small{font-size:12px}
+.b{grid-column:1/-1}.b strong{color:var(--ink)}
+.act{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.act a,.act button{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--go);font-weight:600;font-size:15px;text-decoration:none}
+.set{grid-column:1/-1;display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}.set input{width:110px}
+#more{width:100%;margin-top:8px}footer{color:var(--soft);font-size:14px;border-top:1px solid var(--line);margin-top:24px;padding-top:12px}footer a{color:var(--go)}
+</style>
+<ul id="list"></ul><button id="more" hidden>Show more</button>
+<footer><p><b>Prices are a guide, not live.</b> ChargeNet prices are its own listed price for each site on 25 December 2026. Other companies show their usual price, and some sites differ. Check the price before you plug in. If you see a different price, tap “Fix price” and this phone will use yours.</p>
+<p>Distances are in a straight line; the drive is longer. “This charger's page” opens that charger on Open Charge Map; drivers write those pages, so prices there can be old. Reviews are on PlugShare: close its sign-up box to see them. Idle fees for staying plugged in after charging are not counted.</p>
+<p id="src"></p></footer></div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="roadmap.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const framed=(()=>{try{return self!==top}catch{return true}})();
+const API='https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/EV_Roam_charging_stations/FeatureServer/0/query?where=1%3D1&outFields=name,operator,address,latitude,longitude,connectorsList&returnGeometry=false&f=json&resultRecordCount=2000';
+const TOWNS={Napier:[-39.4928,176.912],Hastings:[-39.6396,176.8392],'Havelock North':[-39.669,176.879],Auckland:[-36.8485,174.7633],Blenheim:[-41.5134,173.9612],Bulls:[-40.175,175.385],Christchurch:[-43.532,172.6306],Dannevirke:[-40.2083,176.1],Dunedin:[-45.8788,170.5028],Gisborne:[-38.6623,178.0176],Greymouth:[-42.4504,171.2108],Hamilton:[-37.787,175.2793],Invercargill:[-46.4132,168.3538],Kaikōura:[-42.4008,173.6814],Kaitaia:[-35.1144,173.2628],Levin:[-40.6218,175.2866],Masterton:[-40.9511,175.6574],Nelson:[-41.2706,173.284],'New Plymouth':[-39.0556,174.0752],'Palmerston North':[-40.3564,175.6111],Picton:[-41.2906,174.001],Queenstown:[-45.0312,168.6626],Rotorua:[-38.1368,176.2497],Taupō:[-38.6857,176.0702],Tauranga:[-37.6878,176.1651],Timaru:[-44.397,171.255],Tūrangi:[-38.9896,175.8093],Waipukurau:[-39.994,176.556],Wairoa:[-39.0333,177.3667],Waiouru:[-39.4775,175.6683],Wānaka:[-44.7032,169.1321],Wellington:[-41.2865,174.7762],Whakatāne:[-37.9585,176.985],Whangārei:[-35.7251,174.3237],Whanganui:[-39.9301,175.0479]};
+// Tesla's own per-site prices for other makes of car: lowest, highest.
+const TS={rotoruasupercharger:[1,1],bullssupercharger:[1.02,1.02],aucklandsylviaparksupercharger:[.79,1.17],hamiltonsupercharger:[.97,1.07],whangareisupercharger:[.98,.98],queenstownnzsupercharger:[.93,.93]};
+// PRICES: change a company's price here. lo/hi are $ per kWh; fee = one-off $; min = $ per minute; free = free kWh a day.
+function rate(r,plug,kw){
+  const ac=/^Type/.test(plug),o=r.o,w=kw||50,p=(lo,hi=lo,note='',x={})=>({lo,hi,note,...x});
+  if(/^WEL/.test(o)){if(ac)return p(.5);if(/^Woolworths/.test(r.n))return p(.5,.5,'We.EV app. No idle fee.');return w>30?p(.85,.85,'We.EV app'):p(.7,.7,'We.EV app')}
+  if(/^ChargeNet/.test(o))return r.free?null:ac?p(.45):w>=150?p(.95,.95,'Sites owned by others can differ'):p(.9,.9,'Some small-town sites charge $1.15; sites owned by others can differ');
+  if(/^MERIDIAN|^Meridian/.test(o)){if(ac)return p(.5,.5,'Zero app');
+    if(w<=25&&r.y<-41.1&&r.x>174.6&&r.x<175.1){if(/Hutt|Avalon|Naenae|Tait|Seaview|Moera|Eastbourne|Wainuiomata|Stokes/i.test(r.n+r.a)||(r.x>174.86))return p(.31,.31,'Zero app. Lower Hutt council price');return p(.25,.25,'Zero app. Wellington council price, plus 15c a minute',{min:.15})}
+    return p(.8,.8,'Zero app')}
+  if(/^Z /.test(o))return p(.94);
+  if(/^BP/.test(o))return ac?p(.55):p(.85,.94,'Cheaper off-peak at some sites');
+  if(/^JOLT/i.test(o))return p(.47,.66,'Jolt sets a different price at each charger, shown only in its app. First 7 kWh a day free, plus a connection fee ($1.61 to $2.30 reported) each time',{fee:2.3,free:7});
+  if(/^Plug/.test(o))return p(.75,.75,'Takes a bank card');
+  if(/^Hiko/.test(o))return p(.5);
+  if(/^The Lines/.test(o))return p(.7,.7,'OpenLoop app. Plus $1 a minute, so it costs more the slower your car charges',{min:1});
+  if(/^Counties/.test(o))return ac?null:p(.69,.8,'OpenLoop app. The exact price for each site shows only in the app');
+  if(/^Tesla Super/.test(o)&&TS[r.ref])return p(...TS[r.ref],"Tesla's price for other makes of car at this site"+(TS[r.ref][0]<TS[r.ref][1]?'; it changes with the time of day':''));
+  if(/^Tesla Super/.test(o))return p(.7,1.15,'Other makes pay more than Teslas. Check the Tesla app that this site takes your car');
+  if(/^Chargefox/.test(o)&&!r.free)return p(.55);
+  return null}
+const CO=o=>/^MERIDIAN|^Meridian/.test(o)?'Meridian Zero':/^WEL/.test(o)?'We.EV':/^JOLT/i.test(o)?'Jolt':/^ChargeNet/.test(o)?'ChargeNet':/^BP/.test(o)?'bp':/Ormiston/.test(o)?'Ormiston Town Centre':/^Hiko/.test(o)?'Hikotron':/^(Counties|The Lines)/.test(o)?'OpenLoop':o.replace(/ Ltd$/,'')||'Company not listed';
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const st=Object.assign({from:'Napier',pos:null,sort:'price',km:'50',max:'9',min:'0',plug:'',co:'',kwh:20,ok:true},store.get('ncf',{})),mine=store.get('ncf-prices',{});
+let rows=[],shown=30,view=[],map,layer,me;
+const tidy=n=>n===n.toUpperCase()&&n.length>4?n.toLowerCase().replace(/(^|[\s\-,&(])([\p{L}])/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\bNpd\b/,'NPD').replace(/\bNz\b/,'NZ'):n;
+function prep(l){return l.map(r=>{r.y=+r.y;r.x=+r.x;r.c=CO(r.o);r.t=tidy(r.n)||r.c;if(/^Plug/.test(r.o)&&r.a)r.t=r.c+' '+r.t;r.id=r.y.toFixed(4)+','+r.x.toFixed(4)+r.o;
+  r.k=r.k.map(([p,w,c,s,v])=>{if(/CCS|CHA/.test(p)&&w<20)w=null;return{p,w,c,s,r:v?{lo:v[0],hi:v[0],min:v[1],site:1,note:v[1]?'Plus '+Math.round(v[1]*1000)/10+'c a minute':''}:rate(r,p,w)}});return r})}
+const PL={'Type 2 CCS':'CCS','Type 1 CCS':'CCS','Type 2 Socketed':'Type 2','Type 2 Tethered':'Type 2 cable','Type 1 Tethered':'Type 1'};
+const near=(a,b)=>Math.hypot((a.y-b.y)*111,(a.x-b.x)*85);
+function fromApi(j){const l=j.features.map(f=>f.attributes).map(a=>({n:(a.name||'').trim(),o:a.operator||'',a:(a.address||'').replace(/[ ,]+$/,''),y:a.latitude,x:a.longitude,k:[...(a.connectorsList||'').matchAll(/\{\w+, ([\d.]+) kW, ([^,]+), Status: (\w+), Count:(\d+)\}/g)].map(m=>[PL[m[2]]||m[2],+m[1],+m[4],m[3]=='Operative'?1:m[3]=='Inoperative'?0:2])}));
+  const cn=l.filter(r=>/^ChargeNet/.test(r.o));return{cn,l:l.filter(r=>!/^(ChargeNet|JOLT)/i.test(r.o)&&(r.o!='Vector'||!cn.some(c=>near(c,r)<.35)))}}
+const cost=(q,w)=>{const E=+st.kwh||20;return(q.fee||0)+q.hi*Math.max(0,E-(q.free||0))+(q.min||0)*E/(w||25)*60};
+function km(a,b){const R=Math.PI/180,h=Math.sin((b[0]-a[0])*R/2)**2+Math.cos(a[0]*R)*Math.cos(b[0]*R)*Math.sin((b[1]-a[1])*R/2)**2;return 12742*Math.asin(Math.sqrt(h))}
+// mid = middle of the map once you have moved it yourself; until then everything is measured from your address.
+let mid=null,usr=false;const home=()=>st.pos||TOWNS[st.from]||TOWNS.Napier,pos=()=>mid||home();
+const band=b=>b.q?(b.eff<=.6?1:b.eff<=.86?2:3):0;
+const money=v=>'$'+v.toFixed(2),ptxt=q=>!q.hi&&!q.min?'Free':q.lo==q.hi?money(q.lo):money(q.lo)+'–'+q.hi.toFixed(2);
+// A site can have several rates: grouped here by price, fastest plug first. isAC: slower plugs where you bring your own cable.
+const isAC=k=>/^Type/.test(k.p),cls=k=>(isAC(k)?'AC':'DC')+(k.w||''),ask=(r,k)=>{const m=mine[r.id+'|'+cls(k)]??mine[r.id];return m!=null?{lo:m,hi:m,mine:1,note:'Your price'}:k.r};
+function tiers(r){const T=[];for(const k of r.k){if(st.ok&&k.s===0||st.plug&&!k.p.startsWith(st.plug)||+st.min&&!(k.w>=+st.min))continue;const q=ask(r,k),ac=isAC(k),t=T.find(t=>t.ac==ac&&(q&&t.q?t.q.lo==q.lo&&t.q.hi==q.hi&&(t.q.min||0)==(q.min||0):!q&&!t.q));if(t){t.w=Math.max(t.w||0,k.w||0)||null;t.c.add(cls(k))}else T.push({ac,q,w:k.w,c:new Set([cls(k)])})}
+  return T.sort((a,b)=>a.ac-b.ac||(b.w||0)-(a.w||0))}
+const tk=t=>(t.ac?'AC':'DC')+(t.w?' '+t.w+' kW':'');
+function calc(){const P=pos(),out=[];
+  for(const r of rows){if(st.co&&r.c!=st.co)continue;const d=km(P,[r.y,r.x]);if(d>+st.km)continue;let best=null;
+    for(const k of r.k){if(st.plug&&!k.p.startsWith(st.plug))continue;if(+st.min&&!(k.w>=+st.min))continue;if(st.ok&&k.s===0)continue;
+      const q=ask(r,k),t=q?cost(q,k.w):1e9;if(+st.max<9&&!(q&&q.hi<=+st.max))continue;
+      const b={k,q,t,eff:t/(+st.kwh||20)};if(!best||(st.sort=='price'?t<best.t-.001||(Math.abs(t-best.t)<=.001&&(k.w||0)>(best.k.w||0)):(k.w||0)>(best.k.w||0)||((k.w||0)==(best.k.w||0)&&t<best.t)))best=b}
+    if(best)out.push({r,d,...best})}
+  const by={price:(a,b)=>a.t-b.t||a.d-b.d,dist:(a,b)=>a.d-b.d,kw:(a,b)=>(b.k.w||0)-(a.k.w||0)||a.t-b.t||a.d-b.d};return out.sort(by[st.sort])}
+// LINKS: where each company shows its own price. Tuple: [address, what opens].
+const PAGE={'Meridian Zero':['https://zero.meridianenergy.co.nz/chargers','Zero prices'],bp:['https://www.bp.com/en_nz/new-zealand/home/products-and-services/bpevcharging/find-a-charging-station.html','bp charger page'],'Plug and Save':['https://plugandsave.co.nz/charger-locations/','Plug and Save prices'],'We.EV':['https://www.we-ev.co.nz/on-the-go','We.EV price list'],'Z Energy':['https://www.z.co.nz/at-the-station/ev-charging-2','Z price page'],Hikotron:['https://hikotron.com/','Hikotron price'],Jolt:['https://support.joltcharge.com/hc/en-au/articles/16605135373847-How-much-does-it-cost-to-charge','Jolt pricing']};
+// PlugShare page numbers: [number, latitude, longitude]. The page shows drivers' price, comments and faults for that one charger.
+const PS=[[98334,-39.49248,176.9148],[622864,-39.4934,176.91154],[147411,-39.4955,176.91745],[200435,-39.52568,176.86175],[1457499,-39.63795,176.83876],[633370,-39.63079,176.83064],[147410,-39.63846,176.85056],[337669,-39.62162,176.88977],[119332,-39.17445,176.62494],[90575,-39.9941,176.55538],[166726,-37.77867,175.29876]];
+const known=r=>PS.find(p=>near({y:p[1],x:p[2]},r)<.15);
+// The page for this one charger: PlugShare where its number is known, otherwise Open Charge Map (oc = its number there).
+const rev=r=>{const p=known(r);return p?['https://www.plugshare.com/location/'+p[0],'Reviews']:r.oc?['https://openchargemap.org/poi/details/'+r.oc,'This charger\'s page']:null};
+const src=r=>r.i?['https://map.charge.net.nz/?site='+r.i,'Live price']:/^Tesla Super/.test(r.o)&&r.ref?['https://www.tesla.com/en_nz/findus/location/supercharger/'+r.ref,'Tesla price page']:/^The Lines/.test(r.o)?['https://www.thelinescompany.co.nz/our-network/find-ev-chargers/','OpenLoop price page']:PAGE[r.c]||null;
+const info=r=>[src(r),rev(r)].filter(Boolean).map(([u,t])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`),links=r=>info(r).join('')+`<a href="${go(r)}" target="_blank" rel="noopener">Directions</a>`;
+const go=r=>`https://www.google.com/maps/dir/?api=1&destination=${r.y},${r.x}`,kw=w=>w?w+' kW':'speed not listed',dk=d=>d<10?d.toFixed(1):Math.round(d);
+function total(){const nm=mid?'the middle of the map':st.pos?(st.label||'your spot'):st.from;$('sum').textContent=rows.length?`${view.length} charger site${view.length==1?'':'s'} ${st.km=='9999'?'in NZ':'within '+st.km+' km of '+nm}`+(view.length?'':'. Try a wider distance or fewer filters.'):'Loading chargers…';$('mid').hidden=!mid||!usr}
+function draw(keep){if(!keep)shown=30;store.set('ncf',st);view=calc();total();
+  $('list').innerHTML=view.slice(0,shown).map((b,i)=>{const{r,k,q}=b,T=tiers(r),ns=[...new Set(T.map(t=>t.q?.note&&(T.length>1&&T.some(o=>o.q?.note!=t.q.note)?tk(t)+': ':'')+t.q.note).filter(Boolean))],ks=r.k.filter(c=>!(st.ok&&c.s===0)).map(c=>`${esc(c.p)} ${kw(c.w)} ×${c.c}${c.s===0?' (out of service)':''}`).join(', ');
+    return`<li style="--c:var(--c${band(b)})"><h2>${esc(r.t)}</h2><div class="p">${T.map((t,j)=>`<div${j?' class="p2"':''}>${t.q?ptxt(t.q):'Price?'}<small>${tk(t)}</small></div>`).join('')}</div><p>${esc(r.c)}${r.a?', '+esc(r.a.replace(/,? ?(New Zealand|NZL?)$/,'')):''}</p>
+<p class="b"><strong>${dk(b.d)} km</strong>${T.some(t=>t.q)?` · ${esc(st.kwh)} kWh costs ${T.filter(t=>t.q).map(t=>`${t.q.lo!=t.q.hi?'up to ':'about '}<strong>${money(cost(t.q,t.w))}</strong>${T.length>1?' on '+tk(t):''}`).join(', ')}`:''}</p>${ns.map(n=>`<p class="b">${esc(n)}</p>`).join('')}${r.w?`<p class="b"><strong>${esc(r.w)}</strong></p>`:''}${r.m?`<p class="b">${esc(r.m)}</p>`:''}<p class="b">${ks}</p><p class="b">Price from: ${q?.mine?'you':q?.site&&!r.i?'drivers on PlugShare':q?.site?"ChargeNet's own list for this site, 25 December 2026":q&&TS[r.ref]?'Tesla\'s page for this site, December 2026':q?'usual '+esc(r.c)+' price':r.free?'not found. OpenStreetMap lists it as free':'not found'}.</p>
+<div class="act">${links(r)}<button data-m="${i}">Show on map</button><button data-f="${i}">Fix price</button></div></li>`}).join('');
+  $('more').hidden=view.length<=shown;document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==st.sort));pins()}
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim(),COL=[ '#5a6875','#0a7a4b','#a35a00','#b3261e'];
+const pin=(b,z)=>{const T=tiers(b.r),m=q=>q?(q.hi||q.min?money(q.hi)+(q.min?(z>=13?' + '+Math.round(q.min*1000)/10+'c/min':'+'):''):'Free'):'?';return T.length<2?m(b.q)+(z>=13&&b.k.w?` <i>${b.k.w} kW</i>`:''):T.slice(0,3).map((t,i)=>`<b${i?' class="s"':''}>${m(t.q)} <i>${z<12&&t.w?t.w+' kW':tk(t)}</i></b>`).join('')};
+let on=new Set();let dot=null,tag=null;function pins(add){if(!map)return;if(add!==true){layer.clearLayers();on=new Set()}const z=map.getZoom(),B=map.getBounds().pad(.5),P=home();
+  for(let i=view.length;i--;){const b=view[i],ll=[b.r.y,b.r.x];if(on.has(b.r)||!B.contains(ll))continue;on.add(b.r);
+    const m=z>=10?L.marker(ll,{keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="pill" style="--c:${COL[band(b)]}">${pin(b,z)}</span>`}),zIndexOffset:-i}):L.circleMarker(ll,{radius:7,weight:1.5,color:'#fff',fillColor:COL[band(b)],fillOpacity:1});
+    m.on('click',()=>pop(b));m.addTo(layer)}
+  if(add===true)return;dot=L.marker(P,{interactive:false,keyboard:false,zIndexOffset:9999,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span class="me"></span>'})}).addTo(layer);
+  tag=L.marker(P,{interactive:false,keyboard:false,zIndexOffset:-9999,icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="mel">${esc((st.pos?st.label:st.from).split(',')[0])}</span>`})}).addTo(layer)}
+function pop(b){usr=false;$('mid').hidden=true;L.popup({offset:[0,-26]}).setLatLng([b.r.y,b.r.x]).setContent(`<b>${esc(b.r.t)}</b><br>${tiers(b.r).map(t=>`${tk(t)}: ${t.q?`<strong>${ptxt(t.q)}</strong>`+(t.q.hi?' per kWh':'')+(t.q.min?' + '+Math.round(t.q.min*100)+'c a minute':''):'price not listed'}`).join('<br>')}<br>${esc(b.r.c)}, ${dk(b.d)} km<br>${info(b.r).join(' · ')}`).openOn(map)}
+const zoomFor=()=>({10:12,25:11,50:10,100:9,250:7,9999:5})[st.km]||10;
+const centre=()=>{usr=false;map&&map.setView(st.km=="9999"?[-41.2,173]:pos(),zoomFor(),{animate:false})};
+async function setup(){
+  map=L.map('map',{preferCanvas:true,zoomControl:true,maxZoom:18,minZoom:5});layer=L.layerGroup();centre();
+  if(framed){map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');map.createPane('base').style.zIndex=200;window.loadPlaces=loadP;const rm=roadMap(map);map.on('click',e=>{const p=rm.place(e.containerPoint);if(!p)return;usr=false;$('mid').hidden=true;const el=document.createElement('div');el.innerHTML=`<b>${esc(p.n)}</b><br>${esc(PD.K[p.k][0])}, ${esc(PD.A[p.a])}<br><a href="${go(p)}" target="_blank" rel="noopener">Directions</a> · <a href="#" data-n>Chargers near here</a>`;el.querySelector('[data-n]').onclick=v=>{v.preventDefault();stopGps();around([p.y,p.x],p.n,true)};L.popup().setLatLng([p.y,p.x]).setContent(el).openOn(map)})}
+  else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+  layer.addTo(map);
+  // Moving the map by hand makes its middle the new search point. New pins are only added while a finger is down; the full refresh comes when it stops.
+  const byHand=()=>{usr=true};for(const e of['pointerdown','touchstart','wheel','keydown'])$('map').addEventListener(e,byHand,{capture:true,passive:true});map.on('dragstart',()=>{byHand();follow=false;gpsText()});
+  const shift=()=>{const c=map.getCenter();if(follow||!usr||map.latLngToContainerPoint(pos()).distanceTo(map.getSize().divideBy(2))<3)return false;mid=[c.lat,c.lng];return true};
+  let last=0;map.on('move',()=>{const t=Date.now();if(t-last<200)return;last=t;if(shift()){view=calc();total();pins(true)}});
+  map.on('moveend',()=>{shift();const z=map.getZoom(),same=z==lastZ;lastZ=z;if(follow&&same)pins(true);else if(usr&&mid)draw();else pins()});let lastZ=map.getZoom()}
+function opts(){const c={};rows.forEach(r=>c[r.c]=(c[r.c]||0)+1);$('co').innerHTML='<option value="">All</option>'+Object.keys(c).sort((a,b)=>c[b]-c[a]).map(n=>`<option value="${esc(n)}">${esc(n)} (${c[n]})</option>`).join('');if(!c[st.co])st.co='';$('co').value=st.co}
+function froms(){$('from').value=st.pos?st.label:st.from}
+// GPS: watch = the phone is sending your position; follow = the map stays on you. Dragging the map stops the following but the dot still moves.
+let watch=null,follow=false,lastAt=null,lock=null;
+const gpsText=()=>{$('gps').lastChild.textContent=watch===null?'Near me':follow?'Following you':'Back to me';$('gps').setAttribute('aria-pressed',follow)};
+function setPos(p,l){mid=null;usr=false;st.pos=p;st.label=l;froms()}
+for(const i of['km','max','min','plug','kwh']){$(i).value=st[i];$(i).addEventListener('input',()=>{if(i=='kwh'&&!(+$(i).value>0))return;st[i]=$(i).value;if(i=='km')centre();draw()})}
+$('ok').checked=st.ok;$('ok').onchange=e=>{st.ok=e.target.checked;draw()};$('co').onchange=e=>{st.co=e.target.value;draw()};
+// ADDRESS SEARCH: every named NZ street is in streets.json, so this works without an internet lookup.
+const AB={street:'st',saint:'st',road:'rd',avenue:'ave',av:'ave',drive:'dr',place:'pl',crescent:'cres',cr:'cres',terrace:'tce',ter:'tce',lane:'ln',highway:'hwy',parade:'pde',court:'ct',close:'cl',grove:'gr',boulevard:'blvd',mount:'mt',square:'sq',esplanade:'esp',quay:'qy'};
+const words=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’.]/g,'').replace(/new zealand/g,' ').split(/[^a-z0-9]+/).filter(Boolean).map(w=>AB[w]||w);
+let SD=null,SL=null,hits=[];
+const loadS=()=>SL||(SL=fetch('streets.json').then(r=>r.json()).then(j=>{const A=j[0],aw=A.map(words),L=[];
+  for(const[n,y,x,t]of j[1]){const nm=n.slice(2);L.push({n:nm,w:words(nm),a:-1,t:A[t]==nm?-1:t,y:-y/1e3,x:x/1e3,p:n[1]=='c'?3:n[1]=='t'?2:1})}
+  for(let i=2;i<j.length;i++){const n=j[i][0],w=words(n);for(let k=1;k<j[i].length;k++){const e=j[i][k];L.push({n,w,a:e[0],t:e[1],y:-e[2]/1e3,x:e[3]/1e3,p:0})}}
+  SD={A,aw,L}}).catch(e=>{SL=null;throw e}));
+// BUSINESSES AND PLACES: pois.json is [[type name, colour group, importance]..., place names, one line per place].
+let PD=null,PL2=null;const loadP=()=>PL2||(PL2=fetch('pois.json').then(r=>r.json()).then(([K,A,t])=>{let y=0;const L=t.split('\n').map(l=>{const[n,k,dy,x,a,al]=l.split('\t');y+=+dy;return{n,k:+k,y:-y/1e4,x:+x/1e4+166,a:+a,al,w:null}});PD={K,A,L,aw:A.map(words)};return PD}).catch(e=>{PL2=null;throw e}));
+function findP(text){if(!PD)return[];const r=findP1(text);if(r.length)return r;const j=words(text).join('').replace(/^countdown/,'woolworths');if(/^\s*countdown/i.test(text))return findP1(text.replace(/countdown/i,'Woolworths'));
+  const nm=/^(paknsave|foursquare|newworld|mcdonalds|burgerking|thewarehouse|bunnings)(.*)$/.exec(j);return nm&&nm[1]=='paknsave'?findP1('paknsave '+text.replace(/^.*?save/i,'')):[]}
+function findP1(text){const q=words(text).filter(w=>!/^(in|at|near|the)$/.test(w));if(!q.length||q.join('').length<2)return[];const P=pos(),R=[],last=q.length-1;
+  for(const e of PD.L){const w=e.w||(e.w=words(e.n)),al=e.al?e.aw||(e.aw=words(e.al)):null;let hit=0,ok=true,used=0;const fits=(z,i)=>z===q[i]||(i==last&&q[i].length>1&&z.startsWith(q[i]));
+    for(let i=0;i<q.length;i++){if(w.some(z=>fits(z,i))){hit+=q[i].length>1||/\d/.test(q[i])?1:.1;used++;continue}if(al&&al.some(z=>fits(z,i))){hit+=.8;continue}if(PD.aw[e.a].some(z=>fits(z,i)))continue;ok=false;break}
+    if(!ok||hit<.5||(!w.length))continue;const full=used>=w.length&&w.every(z=>q.includes(z)),first=fits(w[0],0),d=km(P,[e.y,e.x]);
+    R.push({e,d,full,s:(full?100:0)+(first?30:0)+hit*10-PD.K[e.k][2]*7-(/^Mountain/.test(PD.K[e.k][0])?15:0)-Math.min(25,Math.log2(1+d)*3)})}
+  return R.sort((a,b)=>b.s-a.s).slice(0,8).map(r=>({t:r.e.n,sub:PD.K[r.e.k][0]+' · '+PD.A[r.e.a]+' · '+dk(r.d)+' km',p:[r.e.y,r.e.x],ok:true,poi:1,full:r.full}))}
+// Streets and businesses in one list: exact names first, then the rest.
+function findAll(v){const a=find(v),b=findP(v),num=/^\s*\d/.test(v),sure=a.filter(r=>r.ok&&(r.num||r.town)),more=a.filter(r=>r.ok&&!sure.includes(r)),out=[...sure.slice(0,num?6:2),...b.filter(r=>r.full).slice(0,5),...(num?[]:[...more.slice(0,2),...b.filter(r=>!r.full),...more.slice(2)])];return(out.length?out:a.length?a:b).slice(0,9)}
+function find(text){let q=words(text);const num=/^\s*(?:(?:unit|flat|shop)\s*\w+[\s,]+)?(\d+\s*[a-z]?(?:\s*[\/-]\s*\d+\s*[a-z]?)?)[\s,]+/i.exec(text);
+  if(num)q=words(text.slice(num[0].length));q=q.filter((w,i)=>!(i&&/^\d{4}$/.test(w)));if(!q.length||q.join('').length<2)return[];
+  const P=pos(),R=[];for(const e of SD.L){const w=e.w;let i=0;while(i<w.length&&i<q.length&&w[i]===q[i])i++;
+    let ok=i==w.length;if(!ok&&i==q.length-1&&w[i].startsWith(q[i])){i++;ok=true}else if(!ok&&i==q.length)ok=true;else if(!ok&&i>0&&i>=w.length-1&&!e.p&&w.length>1)ok=true;if(!ok)continue;
+    const rest=q.slice(i);let m=0,miss=0;if(rest.length){const pool=[...(e.a>=0?SD.aw[e.a]:[]),...(e.t>=0?SD.aw[e.t]:[])];for(const r of rest)pool.some(z=>z.startsWith(r))?m++:miss++}
+    R.push({e,num:num&&!e.p?num[1].replace(/\s+/g,''):'',s:m*40-miss*60+(i==w.length?12:0)+(num?(e.p?-30:0):e.p*8),d:km(P,[e.y,e.x]),m:miss,x:i==w.length&&!miss&&m>0&&!(num&&e.p),b:i==w.length&&!miss&&e.p>0})}
+  if(R.some(r=>r.x))for(let i=R.length;i--;)if(!R[i].x)R.splice(i,1);
+  R.sort((a,b)=>b.s-a.s||a.d-b.d);const seen=new Set(),out=[];for(const r of R){const sub=[...new Set([r.e.a,r.e.t].filter(z=>z>=0).map(z=>SD.A[z]))].filter(z=>z!=r.e.n).join(', '),k=r.e.n+sub;if(seen.has(k))continue;seen.add(k);out.push({t:(r.num?r.num+' ':'')+r.e.n,sub,p:[r.e.y,r.e.x],num:r.num,ok:!r.m,town:r.b});if(out.length==8)break}return out}
+const recent=store.get('ncf-recent',[]),box=$('from'),sug=$('sug');
+function list(h,head){hits=h;sug.innerHTML=(head?`<p>${head}</p>`:'')+h.map((r,i)=>`<button data-i="${i}">${esc(r.t)}<small>${esc(r.sub)}</small></button>`).join('');sug.hidden=!h.length&&!head}
+let busy=0;async function suggest(){const v=box.value,n=++busy;if(!v.trim())return list(recent,recent.length?'':'Type an address or a business, such as IKEA');
+  if(!SD)list([],'Loading streets…');try{await Promise.all([loadS(),loadP().catch(()=>{})])}catch{return list([],'The street list did not load. Check your signal and try again.')}if(n!=busy)return;const h=findAll(v);list(h,!h.length?'No match. Check the spelling, or leave out the suburb.':h[0].ok?'':'No exact match. Did you mean one of these?')}
+// HOUSE NUMBERS: the house files hold a few known house positions along each street; the rest are worked out between them.
+const HN={};const loadH=k=>HN[k]||(HN[k]=fetch('house-'+k+'.json').then(r=>r.json()).then(j=>{const M=new Map();for(const r of j){const w=words(r[0]).join(' ');M.set(w,(M.get(w)||[]).concat(r.slice(1)))}return M}).catch(e=>{delete HN[k];throw e}));
+function unhouse(t){let i=0,n=0,a=0,b=0;const o=[],rd=()=>{let r=0,m=0,c;do{c=t.charCodeAt(i++)-63;r|=(c&31)<<m;m+=5}while(c>=32);return r&1?~(r>>1):r>>1};while(i<t.length){n+=rd();a+=rd();b+=rd();o.push([n,a/1e4,b/1e4])}return o}
+async function house(name,num,near){const c0=words(name).join('')[0],M=await loadH(['ab','cde','fghij','klm','nopq','rs','tuv','wxyz0'].findIndex(g=>g.includes(/[a-z]/.test(c0)?c0:'0'))+1),n=+(/(\d+)[a-z]?$/i.exec(num)||[])[1];let best=null;for(const t of M.get(words(name).join(' '))||[]){const o=unhouse(t);let d=1e9;for(const p of o)d=Math.min(d,km(near,[p[1],p[2]]));const out=n<o[0][0]?o[0][0]-n:n>o[o.length-1][0]?n-o[o.length-1][0]:0;if(d>12||out>30)continue;const sc=d+out/20;if(!best||sc<best.sc)best={sc,o}}
+  if(!best)return null;const o=best.o;if(n<=o[0][0])return[o[0][1],o[0][2]];for(let i=1;i<o.length;i++)if(n<=o[i][0]){const f=(n-o[i-1][0])/(o[i][0]-o[i-1][0]||1);return[o[i-1][1]+(o[i][1]-o[i-1][1])*f,o[i-1][2]+(o[i][2]-o[i-1][2])*f]}return[o[o.length-1][1],o[o.length-1][2]]}
+async function pick(r){stopGps();sug.hidden=true;busy++;box.blur();const l=r.poi?r.t:r.t+(r.sub?', '+r.sub:'');let p=r.p;
+  const use=()=>{around(p,l,true)};use();const k=recent.findIndex(z=>z.t==r.t&&z.sub==r.sub);if(k>=0)recent.splice(k,1);recent.unshift({...r,p});recent.length=Math.min(recent.length,6);store.set('ncf-recent',recent);
+  if(r.num)try{const h=await house(r.t.slice(r.num.length+1),r.num,r.p);if(h&&st.label==l){recent[0].p=h;store.set('ncf-recent',recent);p=h;use()}}catch{}}
+box.addEventListener('focus',()=>{box.select();loadS().catch(()=>{});loadP().catch(()=>{});list(recent,recent.length?'':'Type an address or a business, such as IKEA')});
+box.addEventListener('input',suggest);box.addEventListener('keydown',async e=>{if(e.key=='Enter'){e.preventDefault();await suggest();if(hits[0]&&box.value.trim()&&hits[0].ok!==false)pick(hits[0])}if(e.key=='Escape'){sug.hidden=true;box.blur()}});
+sug.addEventListener('pointerdown',e=>e.preventDefault());sug.onclick=e=>{const b=e.target.closest('[data-i]');if(b)pick(hits[b.dataset.i])};
+box.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===box)return;sug.hidden=true;froms()},150));$('clr').onclick=()=>{box.value='';box.focus();suggest()};
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.sort=b.dataset.s;draw()});
+const say=(t,html='')=>{$('msg').hidden=false;$('msg').innerHTML=`<p>${t}</p><div>${html}<button data-c>Close</button></div>`;$('msg').onclick=e=>{if('c'in e.target.dataset)$('msg').hidden=true}};
+// Puts you on the map, sorts by nearest and zooms so the closest chargers show.
+function around(p,l,keep){setPos(p,l);if(!keep)st.sort='dist';if(+st.km<25){st.km='25';$('km').value='25'}draw();if(!map)return;// Your spot stays in the exact middle; zoom out just far enough to show the nearest few chargers.
+  const near3=[...view].sort((a,b)=>a.d-b.d).slice(0,3),h=map.getSize().divideBy(2).subtract([34,46]);let z=15;for(;z>10;z--){const c=map.project(p,z);if(near3.every(b=>{const q=map.project([b.r.y,b.r.x],z).subtract(c);return Math.abs(q.x)<h.x&&Math.abs(q.y)<h.y}))break}map.closePopup();map.setView(p,z,{animate:false})}
+const GM='<a href="https://www.google.com/maps/search/EV+charging+station/" target="_blank" rel="noopener">Google Maps near me</a>';
+async function awake(){try{if(watch!==null&&!document.hidden)lock=await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',awake);
+function stopGps(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;follow=false;lastAt=null;try{lock?.release()}catch{}lock=null;gpsText()}
+function locate(){const b=$('gps');if(!navigator.geolocation)return fail({});$('msg').hidden=true;
+  if(watch!==null&&lastAt){follow=true;gpsText();around(st.pos,'My location',true);lastAt=st.pos;return}
+  if(watch!==null)navigator.geolocation.clearWatch(watch);b.setAttribute('aria-busy','true');
+  watch=navigator.geolocation.watchPosition(p=>{b.removeAttribute('aria-busy');moved([p.coords.latitude,p.coords.longitude])},e=>{b.removeAttribute('aria-busy');if(e.code==1||!lastAt){stopGps();fail(e)}},{enableHighAccuracy:true,timeout:20000,maximumAge:2000})}
+function moved(p){if(!lastAt){follow=true;around(p,'My location');lastAt=p;gpsText();awake();return}
+  st.pos=p;st.label='My location';dot?.setLatLng(p);tag?.setLatLng(p);if(follow&&map)map.panTo(p,{animate:true,duration:.9,easeLinearity:1});
+  // Refresh the list every 100 m, but not while a price is being typed in.
+  if(follow&&km(lastAt,p)>.1&&!document.querySelector('.set')){lastAt=p;draw(true)}}
+function fail(e){if(framed)say('This version runs inside Claude, which can\'t see your phone\'s location. Type an address or business in the box at the top instead.',GM);
+  else if(e.code==1)say('Location is turned off for this app. In your phone\'s settings, allow Location for this app or your browser, then tap Near me again.',GM);
+  else say('Your phone couldn\'t get a location. Try again outside, or type your address in the box at the top.',GM)}
+$('gps').onclick=locate;
+$('more').onclick=()=>{shown+=30;draw(true)};
+$('list').onclick=e=>{const m=e.target.dataset.m,f=e.target.dataset.f;
+  if(m!=null&&map){const b=view[m];usr=false;map.setView([b.r.y,b.r.x],13,{animate:false});pop(b);$('map').scrollIntoView({block:'start'})}
+  if(f!=null){const b=view[f],li=e.target.closest('li');if(li.querySelector('.set')){li.querySelector('.set').remove();return}
+    const T=tiers(b.r),d=document.createElement('div');d.className='set';d.innerHTML=T.map((t,n)=>`<label>${tk(t)||'Price'} $ per kWh <input data-t="${n}" type="number" inputmode="decimal" step=".01" min="0" max="5" value="${t.q?t.q.hi:''}"></label>`).join('')+`<button>Save</button>${T.some(t=>t.q?.mine)?'<button data-x>Undo my price</button>':''}`;li.append(d);d.querySelector('input').focus();
+    d.onclick=v=>{if(v.target.tagName!='BUTTON')return;v.stopPropagation();const undo='x'in v.target.dataset;if(undo)delete mine[b.r.id];
+      d.querySelectorAll('input').forEach(i=>{const t=T[i.dataset.t],n=+i.value;for(const c of t.c)if(undo)delete mine[b.r.id+'|'+c];else if(n>0&&n<5&&(!t.q||n!=t.q.hi))mine[b.r.id+'|'+c]=n});store.set('ncf-prices',mine);draw(true)}}};
+const credit=d=>$('src').innerHTML=`Charger sites and ChargeNet prices: <a href="https://map.charge.net.nz/">ChargeNet</a>. Other sites: <a href="https://opendata-nzta.opendata.arcgis.com/datasets/NZTA::ev-roam-charging-stations/about">NZ Transport Agency EV Roam</a> (CC BY 4.0), ${d}. Extra sites, businesses and places: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Charger pages: <a href="https://openchargemap.org">Open Charge Map</a> (CC BY 4.0). Private and unlisted chargers may be missing.`;
+if(!framed&&st.label=='My location'&&st.pos)navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state=='granted')locate()}).catch(()=>{});
+froms();draw();
+(async()=>{if(window.L)await setup();
+  try{const base=await(await fetch('chargers.json')).json();rows=prep(base.map(r=>({...r})));credit('list from 25 December 2026');opts();draw();
+    if(!framed){try{const j=await(await fetch(API)).json(),{cn,l}=fromApi(j);if(l.length>200){const keep=base.filter(r=>r.s=='osm'||/^(ChargeNet|JOLT)/i.test(r.o)).map(r=>{const m=cn.find(c=>near(c,r)<.1);return m?{...r,k:r.k.map(k=>{const o=m.k.filter(z=>z[0]==k[0]&&z[1]==k[1]).map(z=>z[3]);return o.length?[k[0],k[1],k[2],o.includes(1)?1:0,k[4]]:k})}:r});l.forEach(r=>{const m=base.find(c=>c.o==r.o&&near(c,r)<.1);if(m)r.oc=m.oc});rows=prep([...l,...keep]);credit('updated just now');opts();draw()}}catch{}}
+  }catch{$('sum').textContent='The charger list did not load. Close this page and open it again.'}
+  if(!framed&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+}
+</script></body></html>
