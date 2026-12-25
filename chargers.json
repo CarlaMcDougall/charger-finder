@@ -905,5 +905,6 @@
 {"n":"Mitre 10 Albany (Charge Collective)","o":"The Charge Collective","a":"260 Oteha Valley Road, Albany, Auckland","y":-36.72185,"x":174.7067,"k":[["Type 2",7.4,2,1]],"m":"Use the Charge Collective app, which shows the price.","nw":1},
 {"n":"Mitre 10 Papamoa","o":"The Charge Collective","a":"26 Latham Drive, Papamoa","y":-37.731,"x":176.352,"k":[["Type 2",7.4,2,1]],"m":"Use the Charge Collective app, which shows the price.","nw":1},
 {"n":"Mana Business Park","o":"The Charge Collective","a":"99 Mana Esplanade, Paremata, Porirua","y":-41.098,"x":174.87,"k":[["Type 2",7.4,2,1],["Type 1",7.4,1,1]],"m":"Use the Charge Collective app, which shows the price.","nw":1},
-{"n":"Kapiti Coast Funeral Home","o":"The Charge Collective","a":"9-11 Hinemoa Street, Paraparaumu","y":-40.917,"x":175.008,"k":[["Type 2",7.4,1,1]],"m":"Use the Charge Collective app, which shows the price.","nw":1}
+{"n":"Kapiti Coast Funeral Home","o":"The Charge Collective","a":"9-11 Hinemoa Street, Paraparaumu","y":-40.917,"x":175.008,"k":[["Type 2",7.4,1,1]],"m":"Use the Charge Collective app, which shows the price.","nw":1},
+{"n":"Gull St Heliers","o":"Gull","a":"350 St Johns Road, St Heliers, Auckland","y":-36.86995,"x":174.8454,"k":[["CCS",300,2,1,[0.69,0]]],"w":"Price seen on the station sign in February 2026, so check it on the day","m":"Tap your bank card at the terminal beside the charger. No app needed.","nw":1}
 ]
