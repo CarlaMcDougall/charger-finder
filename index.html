@@ -131,7 +131,7 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{re
 const st=Object.assign({from:'Napier',pos:null,sort:'price',km:'50',max:'9',min:'0',plug:'',co:'',kwh:'20',ok:true},store.get('ncf',{})),mine=store.get('ncf-prices',{});
 // Top-up is optional: blank means 20 kWh.
 if(!(+st.kwh>0))st.kwh='20';
-let rows=[],shown=30,view=[],map,layer,me;
+let rows=[],shown=30,view=[],pv=[],map,layer,me;
 const tidy=n=>n===n.toUpperCase()&&n.length>4?n.toLowerCase().replace(/(^|[\s\-,&(])([\p{L}])/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\bNpd\b/,'NPD').replace(/\bNz\b/,'NZ'):n;
 function prep(l){return l.map(r=>{r.y=+r.y;r.x=+r.x;r.c=CO(r.o);r.t=tidy(r.n)||r.c;if(/^Plug/.test(r.o)&&r.a)r.t=r.c+' '+r.t;r.id=r.y.toFixed(4)+','+r.x.toFixed(4)+r.o;
   r.k=r.k.map(([p,w,c,s,v])=>{if(/CCS|CHA/.test(p)&&w<20)w=null;return{p,w,c,s,r:v?{lo:v[0],hi:v[0],min:v[1],site:1,note:v[1]?'Plus '+Math.round(v[1]*1000)/10+'c a minute':''}:rate(r,p,w)}});return r})}
@@ -141,7 +141,7 @@ function fromApi(j){const l=j.features.map(f=>f.attributes).map(a=>({n:(a.name||
   const cn=l.filter(r=>/^ChargeNet/.test(r.o));return{cn,l:l.filter(r=>!/^(ChargeNet|JOLT)/i.test(r.o)&&(r.o!='Vector'||!cn.some(c=>near(c,r)<.35)))}}
 const cost=(q,w)=>{const E=+st.kwh||20;return(q.fee||0)+q.hi*Math.max(0,E-(q.free||0))+(q.min||0)*E/(w||25)*60};
 function km(a,b){const R=Math.PI/180,h=Math.sin((b[0]-a[0])*R/2)**2+Math.cos(a[0]*R)*Math.cos(b[0]*R)*Math.sin((b[1]-a[1])*R/2)**2;return 12742*Math.asin(Math.sqrt(h))}
-// mid = middle of the map once you have moved it yourself; until then everything is measured from your address.
+// The LIST (view) always covers the chosen distance from the place in the search box. The MAP pins (pv) cover it from mid, the middle of the map, once you have moved the map yourself. Distances shown are always from the search box place.
 let mid=null,usr=false;const home=()=>st.pos||TOWNS[st.from]||TOWNS.Napier,pos=()=>mid||home();
 // Colours: 1 green, 2 amber, 3 red, 4 dark purple for over $1 a kWh (listed price, or once fees and per-minute charges are added).
 const band=b=>b.q?(b.q.hi>1||b.eff>1.0001?4:b.eff<=.6?1:b.eff<=.86?2:3):0;
@@ -157,8 +157,8 @@ const shade=b=>{const l=tiers(b.r).filter(t=>t.q).map(t=>band({q:t.q,eff:cost(t.
 const tk=t=>(t.ac?'AC':'DC')+(t.w?' '+t.w+' kW':'');
 // Every site you can start with the Charge Collective app: its own, all Plug and Save, and Ormiston Town Centre.
 const cc=r=>r.cc||/^(The Charge Coll|Plug)/.test(r.o);
-function calc(){const P=pos(),out=[];
-  for(const r of rows){if(st.co&&(st.co=='*new'?!r.nw:st.co=='*cc'?!cc(r):r.c!=st.co))continue;const d=km(P,[r.y,r.x]);if(d>+st.km)continue;let best=null;
+function calc(P){const H=home(),out=[];
+  for(const r of rows){if(st.co&&(st.co=='*new'?!r.nw:st.co=='*cc'?!cc(r):r.c!=st.co))continue;if(km(P,[r.y,r.x])>+st.km)continue;const d=km(H,[r.y,r.x]);let best=null;
     for(const k of r.k){if(st.plug&&!k.p.startsWith(st.plug))continue;if(slow(k))continue;if(st.ok&&k.s===0)continue;
       const q=ask(r,k),t=q?cost(q,k.w):1e9;if(+st.max<9&&!(q&&q.hi<=+st.max))continue;
       const b={k,q,t,eff:t/(+st.kwh||20)};if(!best||(st.sort=='price'?t<best.t-.001||(Math.abs(t-best.t)<=.001&&(k.w||0)>(best.k.w||0)):(k.w||0)>(best.k.w||0)||((k.w||0)==(best.k.w||0)&&t<best.t)))best=b}
@@ -174,12 +174,12 @@ const rev=r=>{const p=known(r);return p?['https://www.plugshare.com/location/'+p
 const src=r=>r.u?[r.u,/z\.co\.nz/.test(r.u)?'Z station page':'Centre website']:r.i?['https://map.charge.net.nz/?site='+r.i,'Live price']:/^Tesla Super/.test(r.o)&&r.ref?['https://www.tesla.com/en_nz/findus/location/supercharger/'+r.ref,'Tesla price page']:/^The Lines/.test(r.o)?['https://www.thelinescompany.co.nz/our-network/find-ev-chargers/','OpenLoop price page']:PAGE[r.c]||null;
 const info=r=>[src(r),rev(r)].filter(Boolean).map(([u,t])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`),links=r=>info(r).join('')+`<a href="${go(r)}"${droid&&!framed?'':' target="_blank"'} rel="noopener">Navigate</a>`;
 const go=r=>(droid&&!framed?`intent:q=${r.y},${r.x}&mode=d#Intent;scheme=google.navigation;package=com.google.android.apps.maps;S.browser_fallback_url=${encodeURIComponent(web(r))};end`:web(r)),kw=w=>w?w+' kW':'speed not listed',dk=d=>d<10?d.toFixed(1):Math.round(d);
-function total(){const nm=mid?'the middle of the map':st.pos?(st.label||'your spot'):st.from;$('sum').textContent=rows.length?`${view.length} charger site${view.length==1?'':'s'} ${st.km=='9999'?'in NZ':'within '+st.km+' km of '+nm}`+(view.length?'':'. Try a wider distance or fewer filters.'):'Loading chargers…';$('mid').hidden=!mid||!usr;const n=view.length;$('lt').textContent=n?`List (${n})`:'List';$('upt').textContent=n?`Swipe up for the list of ${n} site${n==1?'':'s'}`:'Swipe up for the list'}
+function total(){const nm=st.pos?(st.label||'your spot'):st.from;$('sum').textContent=rows.length?`${view.length} charger site${view.length==1?'':'s'} ${st.km=='9999'?'in NZ':'within '+st.km+' km of '+nm}`+(view.length?'':'. Try a wider distance or fewer filters.'):'Loading chargers…';$('mid').hidden=!mid||!usr;const n=view.length;$('lt').textContent=n?`List (${n})`:'List';$('upt').textContent=n?`Swipe up for the list of ${n} site${n==1?'':'s'}`:'Swipe up for the list'}
 // Charging time at the charger's full listed speed.
 const mins=w=>{const m=Math.max(1,Math.round((+st.kwh||20)/w*60));return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
 const bill=T=>{const L=T.filter(t=>t.q||t.w).map(t=>(T.length>1?tk(t)+': ':'')+[t.q?'Costs '+(cost(t.q,t.w)<.005?'<strong>$0 (free)</strong>':`${t.q.lo!=t.q.hi?'up to ':'about '}<strong>${money(cost(t.q,t.w))}</strong>`):'',t.w?`${t.q?'c':'C'}harging time <strong>${mins(t.w).replace(/ /g,'&nbsp;')}</strong>`:''].filter(Boolean).join(', '));return L.length?`For ${esc(st.kwh)} kWh${L.length>1?':<br>':': '}`+L.join('<br>'):''};
-function note(){const n=$('ld'),t=!rows.length?(bad?'The chargers did not load. Tap here to try again.':'Loading chargers…'):!view.length?'No chargers match. Check your filters.':'';n.hidden=!t;n.textContent=t}
-let bad=false;function draw(keep){if(!keep)shown=30;store.set('ncf',st);view=calc();total();note();
+function note(){const n=$('ld'),t=!rows.length?(bad?'The chargers did not load. Tap here to try again.':'Loading chargers…'):!pv.length?'No chargers match. Check your filters.':'';n.hidden=!t;n.textContent=t}
+let bad=false;function draw(keep){if(!keep)shown=30;store.set('ncf',st);view=calc(home());pv=mid?calc(mid):view;total();note();
   $('list').innerHTML=view.slice(0,shown).map((b,i)=>{const{r,k,q}=b,T=tiers(r),ns=[...new Set(T.map(t=>t.q?.note&&(T.length>1&&T.some(o=>o.q?.note!=t.q.note)?tk(t)+': ':'')+t.q.note).filter(Boolean))],ks=r.k.filter(c=>!(st.ok&&c.s===0)).map(c=>`${esc(c.p)} ${kw(c.w)} ${c.c?'×'+c.c:''}${c.s===0?' (out of service)':''}`).join(', ');
     return`<li style="--c:var(--c${shade(b)})"><h2>${esc(r.t)}</h2><div class="p">${T.map((t,j)=>`<div${j?' class="p2"':''}>${t.q?ptxt(t.q):'Price?'}<small>${tk(t)}</small></div>`).join('')}</div><p class="ad2"><span>${esc(r.c)}${r.a?', '+esc(r.a.replace(/,? ?(New Zealand|NZL?)$/,'')):''}</span><strong>${dk(b.d)} km</strong></p>
 ${bill(T)?`<p class="b">${bill(T)}</p>`:''}${ns.map(n=>`<p class="b">${esc(n)}</p>`).join('')}${r.w?`<p class="b"><strong>${esc(r.w)}</strong></p>`:''}${r.m?`<p class="b">${esc(r.m)}</p>`:''}<p class="b">${ks}</p><p class="b">Price from: ${q?.mine?'you':q?.site&&!r.i?(r.c=='Gull'?'the station sign':r.c=='Hikotron'?"Hikotron's own map":r.c=='We.EV'?'the We.EV price list':r.oc&&r.m?'drivers on Open Charge Map':r.s=='osm'?'drivers on OpenStreetMap':r.u?'the centre’s website':/^From a GO/.test(r.m||'')?'GO Rentals':'drivers on PlugShare'):q?.site?"ChargeNet's own list for this site, 25 December 2026":q&&TS[r.ref]?'Tesla\'s page for this site, December 2026':q?'usual '+esc(r.c)+' price':r.free?'not found. OpenStreetMap lists it as free':'not found'}.</p>
@@ -193,9 +193,9 @@ let boxes=[],pts=[];const room=(ll,h,z)=>{const t=h.split('</b>').map(x=>x.repla
     if(boxes.some(b=>b.l<q.r-3&&b.r>q.l+3&&b.t<q.b-3&&b.b>q.t+3)||pts.some(a=>a.x>q.l-5&&a.x<q.r+5&&a.y>q.t-5&&a.y<q.b+5&&Math.hypot(a.x-p.x,a.y-p.y)>5))continue;boxes.push(q);return c||'up'}return''};
 const atMe=(ll,h,z,m)=>{const t=h.split('</b>').map(x=>x.replace(/<[^>]+>/g,'')).filter(Boolean),p=map.project(ll,z),w=Math.max(...t.map(x=>x.length))*6.8+18,H=25+(t.length-1)*20,q={l:p.x-w/2,r:p.x+w/2,b:Math.min(p.y-9,m.y-28)};q.t=q.b-H;for(let n=0;n<9;n++){const o=boxes.find(b=>b.l<q.r&&b.r>q.l&&b.t<q.b&&b.b>q.t);if(!o)break;q.b=o.t-3;q.t=q.b-H}boxes.push(q);return q.b-(p.y-9)};
 let on=new Set();let dot=null,tag=null;function pins(add){if(!map)return;if(add!==true){layer.clearLayers();on=new Set();boxes=[]}const z=map.getZoom(),B=map.getBounds().pad(.5),P=home();
-  if(z>=9){pts=view.filter(b=>B.contains([b.r.y,b.r.x])).map(b=>map.project([b.r.y,b.r.x],z));if(add!==true){const m=map.project(P,z);boxes.push({l:m.x-20,r:m.x+20,t:m.y-20,b:m.y+20})}}
-  const mp=map.project(P,z),byMe=b=>{const q=map.project([b.r.y,b.r.x],z);return z>=9&&Math.hypot(q.x-mp.x,q.y-mp.y)<30},ord=view.map((b,i)=>i);if(z>=9)ord.sort((i,j)=>byMe(view[j])-byMe(view[i])||i-j);
-  for(const i of ord){const b=view[i],ll=[b.r.y,b.r.x];if(on.has(b.r)||!B.contains(ll))continue;on.add(b.r);const nm=byMe(b);let up=0;
+  if(z>=9){pts=pv.filter(b=>B.contains([b.r.y,b.r.x])).map(b=>map.project([b.r.y,b.r.x],z));if(add!==true){const m=map.project(P,z);boxes.push({l:m.x-20,r:m.x+20,t:m.y-20,b:m.y+20})}}
+  const mp=map.project(P,z),byMe=b=>{const q=map.project([b.r.y,b.r.x],z);return z>=9&&Math.hypot(q.x-mp.x,q.y-mp.y)<30},ord=pv.map((b,i)=>i);if(z>=9)ord.sort((i,j)=>byMe(pv[j])-byMe(pv[i])||i-j);
+  for(const i of ord){const b=pv[i],ll=[b.r.y,b.r.x];if(on.has(b.r)||!B.contains(ll))continue;on.add(b.r);const nm=byMe(b);let up=0;
     const h=z>=9?pin(b,z):'',fit=h&&(nm?(up=atMe(ll,h,z,mp),'up'):room(ll,h,z)),m=z>=9?L.marker(ll,{keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:fit?`<span class="pill ${fit}" style="--c:${COL[shade(b)]}${up?`;margin-top:${Math.round(up)}px`:''}">${h}</span>`:`<span class="pdot" style="--c:${COL[shade(b)]}"></span>`}),zIndexOffset:nm?12000-i:fit?-i:4000-i}):L.circleMarker(ll,{radius:7,weight:1.5,color:'#fff',fillColor:COL[shade(b)],fillOpacity:1});
     m.on('click',()=>pop(b));m.addTo(layer)}
   if(add===true)return;dot=L.marker(P,{interactive:false,keyboard:false,zIndexOffset:9999,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span class="me"></span>'})}).addTo(layer);
@@ -211,8 +211,8 @@ async function setup(){
   // Moving the map by hand makes its middle the new search point. New pins are only added while a finger is down; the full refresh comes when it stops.
   const byHand=()=>{usr=true};for(const e of['pointerdown','touchstart','wheel','keydown'])$('map').addEventListener(e,byHand,{capture:true,passive:true});map.on('dragstart',()=>{byHand();follow=false;gpsText()});
   const shift=()=>{const c=map.getCenter();if(follow||!usr||map.latLngToContainerPoint(pos()).distanceTo(map.getSize().divideBy(2))<3)return false;mid=[c.lat,c.lng];return true};
-  let last=0;map.on('move',()=>{const t=Date.now();if(t-last<200)return;last=t;if(shift()){view=calc();total();pins(true)}});
-  map.on('moveend',()=>{shift();const z=map.getZoom(),same=z==lastZ;lastZ=z;if(follow&&same)pins(true);else if(usr&&mid)draw();else pins()});let lastZ=map.getZoom()}
+  let last=0;map.on('move',()=>{const t=Date.now();if(t-last<200)return;last=t;if(shift()){pv=calc(mid);total();pins(true)}});
+  map.on('moveend',()=>{shift();const z=map.getZoom(),same=z==lastZ;lastZ=z;if(follow&&same)pins(true);else if(usr&&mid){pv=calc(mid);total();note();pins()}else pins()});let lastZ=map.getZoom()}
 function opts(){const c={};rows.forEach(r=>c[r.c]=(c[r.c]||0)+1);const nw=rows.filter(r=>r.nw).length;$('co').innerHTML='<option value="">All companies</option>'+(nw?`<option value="*new">Newly added (${nw})</option>`:'')+`<option value="*cc">Charge Collective app (${rows.filter(cc).length})</option>`+Object.keys(c).sort((a,b)=>c[b]-c[a]).map(n=>`<option value="${esc(n)}">${esc(n)} (${c[n]})</option>`).join('');if(!c[st.co]&&st.co!='*new'&&st.co!='*cc')st.co='';$('co').value=st.co}
 let finding=false;function froms(){$('from').value=finding?'Finding your location…':st.pos?st.label:st.from}
 // GPS: watch = the phone is sending your position; follow = the map stays on you. Dragging the map stops the following but the dot still moves.
@@ -296,20 +296,20 @@ function moved(p){finding=false;if(!lastAt){follow=true;around(p,'My location');
   st.pos=p;st.label='My location';dot?.setLatLng(p);tag?.setLatLng(p);if(follow&&map)map.panTo(p,{animate:true,duration:.9,easeLinearity:1});
   if(!pinAt||km(pinAt,p)>.03){pinAt=p;setTimeout(()=>pins(),950)}
   // Refresh the list every 100 m, but not while a price is being typed in.
-  if(follow&&km(lastAt,p)>.1&&!document.querySelector('.set')){lastAt=p;draw(true)}}
+  if(km(lastAt,p)>.1&&!document.querySelector('.set')){lastAt=p;draw(true)}}
 function fail(e){if(framed)say('This version runs inside Claude, which can\'t see your phone\'s location. Type an address or business in the box at the top instead.',GM);
   else if(e.code==1)say('Location is turned off for this app. In your phone\'s settings, allow Location for this app or your browser, then tap the location button again.',GM);
   else say('Your phone couldn\'t get a location. Try again outside, or type your address in the box at the top.',GM)}
 $('gps').onclick=locate;
 $('more').onclick=()=>{shown+=30;draw(true)};
 $('list').onclick=e=>{const m=e.target.dataset.m,f=e.target.dataset.f;
-  if(m!=null&&map){const b=view[m];usr=false;map.setView([b.r.y,b.r.x],13,{animate:false});pop(b);if(phone.matches)show('map',true);else $('map').scrollIntoView({block:'start'})}
+  if(m!=null&&map){const b=view[m];usr=false;mid=null;pv=view;note();map.setView([b.r.y,b.r.x],13,{animate:false});pop(b);if(phone.matches)show('map',true);else $('map').scrollIntoView({block:'start'})}
   if(f!=null){const b=view[f],li=e.target.closest('li');if(li.querySelector('.set')){li.querySelector('.set').remove();return}
     const T=tiers(b.r),d=document.createElement('div');d.className='set';d.innerHTML=T.map((t,n)=>`<label>${tk(t)||'Price'} $ per kWh <input data-t="${n}" type="number" inputmode="decimal" step=".01" min="0" max="5" value="${t.q?t.q.hi:''}"></label>`).join('')+`<button>Save</button>${T.some(t=>t.q?.mine)?'<button data-x>Undo my price</button>':''}`;li.append(d);d.querySelector('input').focus();
     d.onclick=v=>{if(v.target.tagName!='BUTTON')return;v.stopPropagation();const undo='x'in v.target.dataset;if(undo)delete mine[b.r.id];
       d.querySelectorAll('input').forEach(i=>{const t=T[i.dataset.t],n=+i.value;for(const c of t.c)if(undo)delete mine[b.r.id+'|'+c];else if(n>0&&n<5&&(!t.q||n!=t.q.hi))mine[b.r.id+'|'+c]=n});store.set('ncf-prices',mine);draw(true)}}};
 const credit=d=>$('src').innerHTML=`Charger sites and ChargeNet prices: <a href="https://map.charge.net.nz/">ChargeNet</a>. Other sites: <a href="https://opendata-nzta.opendata.arcgis.com/datasets/NZTA::ev-roam-charging-stations/about">NZ Transport Agency EV Roam</a> (CC BY 4.0), ${d}. Extra sites, businesses and places: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Charger pages: <a href="https://openchargemap.org">Open Charge Map</a> (CC BY 4.0). Private and unlisted chargers may be missing.`;
-if(!framed&&st.label=='My location'&&st.pos)navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state=='granted')locate()}).catch(()=>{});
+if(!framed&&st.label=='My location'&&st.pos)navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state!='denied')locate();else{st.label='Last known location';froms();draw()}}).catch(()=>{});
 froms();draw();
 (async()=>{if(window.L)await setup();
   try{let base;for(let k=0;;k++)try{const r=await fetch('chargers.json',{cache:'no-cache'});if(!r.ok)throw 0;base=await r.json();break}catch(e){if(k>5)throw e;await new Promise(r=>setTimeout(r,1500+k*1500))}rows=prep(base.map(r=>({...r})));credit('list from 25 December 2026');opts();draw();if(follow&&lastAt)around(st.pos,'My location',true);
