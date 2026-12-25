@@ -1,5 +1,5 @@
 // Newest copy first. If the signal is weak (over 3 seconds) or missing, the saved copy is used.
-const C='chargers-35';
+const C='chargers-36';
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','chargers.json','manifest.json','nz3-192.png']).then(()=>c.addAll(['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js']).catch(()=>{}))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!=C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!='GET'||e.request.url.includes('tile.openstreetmap'))return;

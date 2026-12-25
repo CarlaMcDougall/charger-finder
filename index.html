@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-NZ"><head><meta charset="utf-8">
 <title>NZ charger finder</title>
-<meta name="claude:search" content="A finder for public electric car chargers across New Zealand. Type a starting address, then sort chargers by price per kWh, distance or speed in kW on a map and a list. Shows the cost of a top-up, plug types and directions. Blue road-sign look. Also called an EV charging price comparison or charging station map.">
+<meta name="claude:search" content="A finder for public electric car chargers across New Zealand. Search a region, town or address, or use your location, then sort chargers by price per kWh, distance or speed in kW on a map and a list. Shows the cost of a top-up, plug types and directions. Blue road-sign look. Also called an EV charging price comparison or charging station map.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b4a8f">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="nz3-192.png"><link rel="apple-touch-icon" href="nz3-180.png">
@@ -31,7 +31,7 @@ h1{font-size:20px;line-height:1.1;margin:0 0 6px;font-weight:700}
 .sort [aria-pressed=true]{background:#ffc928;color:#10202f}
 </style>
 <header><div><h1>NZ charger finder</h1>
-<div class="from"><label for="from">Start from</label><div class="ad"><input id="from" type="text" autocomplete="off" enterkeyhint="search" placeholder="Address, town or business" aria-controls="sug"><button id="clr" aria-label="Clear the address">×</button><div id="sug" hidden></div></div></div>
+<div class="from"><label for="from">Search region</label><div class="ad"><input id="from" type="text" autocomplete="off" enterkeyhint="search" placeholder="Town, address or business" aria-controls="sug"><button id="clr" aria-label="Clear the address">×</button><div id="sug" hidden></div></div></div>
 <div class="sort" role="group" aria-label="Sort by"><button data-s="price">Cheapest</button><button data-s="dist">Nearest</button><button data-s="kw">Fastest</button></div></div></header>
 <style>
 main{max-width:1240px;margin:auto;padding:0 16px 32px}
@@ -43,7 +43,8 @@ main{max-width:1240px;margin:auto;padding:0 16px 32px}
 #sum{font-weight:600;font-size:18px;margin:4px 0 10px}
 #mapbox{position:relative;margin:0 -16px;z-index:0}#mapbox #map{margin:0}
 #mid{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:890;pointer-events:none;border:3px solid #d21f5b;border-radius:50%;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff}#mid::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#d21f5b}
-#gps{position:absolute;right:12px;bottom:30px;z-index:900;display:flex;align-items:center;gap:8px;min-height:50px;border:3px solid #fff;border-radius:26px;background:#0b4a8f;color:#fff;padding:0 18px 0 14px;box-shadow:0 2px 8px #0006}#gps[aria-busy=true]{opacity:.75}
+#gps{position:absolute;right:10px;bottom:30px;z-index:900;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid #0003;border-radius:50%;background:#fff;color:#44566a;box-shadow:0 1px 4px #0005}#gps[aria-pressed=true]{color:#1266d6}#gps[aria-busy=true]{animation:gp 1s infinite alternate}@keyframes gp{to{color:#b9c6d4}}
+#sug .loc{display:flex;align-items:center;gap:10px;color:var(--go)}
 #ld{position:absolute;left:60px;right:12px;top:12px;z-index:940;background:#ffc928;color:#10202e;border-radius:10px;padding:11px 14px;font-weight:600;font-size:15px;text-align:center;box-shadow:0 2px 8px #0006}#ld[hidden]{display:none}
 #msg{position:absolute;left:12px;right:12px;top:12px;z-index:950;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px 14px;box-shadow:0 2px 12px #0006;font-size:15px}#msg p{margin:0 0 10px}#msg div{display:flex;gap:8px;flex-wrap:wrap}#msg a,#msg button{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--go);font-weight:600;font-size:15px;text-decoration:none}
 .pill.dn{transform:translate(-50%,9px)}.pill.rt{transform:translate(12px,-50%)}.pill.lf{transform:translate(calc(-100% - 12px),-50%)}
@@ -74,7 +75,7 @@ body{padding-bottom:var(--bar)}header{position:sticky;top:var(--stick,-200px);z-
 <label for="plug"><span>Plug</span><select id="plug"><option value="">Any plug</option><option>CCS</option><option>Type 2</option><option>CHAdeMO</option></select></label>
 <label for="co"><span>Company</span><select id="co"><option value="">All companies</option></select></label>
 <label class="chk" for="ok"><input id="ok" type="checkbox"><span>Hide out of service</span></label></div>
-<div id="mapbox"><div id="map" role="region" aria-label="Map of chargers"></div><div id="ld" role="status">Loading chargers…</div><span id="mid" hidden aria-hidden="true"></span><button id="gps"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffc928" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="#ffc928"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>Near me</button><div id="msg" role="alert" hidden></div></div>
+<div id="mapbox"><div id="map" role="region" aria-label="Map of chargers"></div><div id="ld" role="status">Loading chargers…</div><span id="mid" hidden aria-hidden="true"></span><button id="gps" aria-label="Show my location" title="Show my location"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button><div id="msg" role="alert" hidden></div></div>
 <button id="up"><span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11l6-6 6 6"/></svg><b id="upt">Swipe up for the list</b></span></button>
 <div class="r"><div class="f2"><label for="kwh">Top-up (kWh) <input id="kwh" type="number" inputmode="numeric" min="1" max="150"></label><small>Out of service checked 25 December, 11 am</small></div>
 <p id="sum" role="status">Loading chargers…</p>
@@ -209,12 +210,12 @@ async function setup(){
   let last=0;map.on('move',()=>{const t=Date.now();if(t-last<200)return;last=t;if(shift()){view=calc();total();pins(true)}});
   map.on('moveend',()=>{shift();const z=map.getZoom(),same=z==lastZ;lastZ=z;if(follow&&same)pins(true);else if(usr&&mid)draw();else pins()});let lastZ=map.getZoom()}
 function opts(){const c={};rows.forEach(r=>c[r.c]=(c[r.c]||0)+1);const nw=rows.filter(r=>r.nw).length;$('co').innerHTML='<option value="">All companies</option>'+(nw?`<option value="*new">Newly added (${nw})</option>`:'')+`<option value="*cc">Charge Collective app (${rows.filter(cc).length})</option>`+Object.keys(c).sort((a,b)=>c[b]-c[a]).map(n=>`<option value="${esc(n)}">${esc(n)} (${c[n]})</option>`).join('');if(!c[st.co]&&st.co!='*new'&&st.co!='*cc')st.co='';$('co').value=st.co}
-function froms(){$('from').value=st.pos?st.label:st.from}
+let finding=false;function froms(){$('from').value=finding?'Finding your location…':st.pos?st.label:st.from}
 // GPS: watch = the phone is sending your position; follow = the map stays on you. Dragging the map stops the following but the dot still moves.
 let pinAt=null,watch=null,follow=false,lastAt=null,lock=null;
-const gpsText=()=>{$('gps').lastChild.textContent=watch===null?'Near me':follow?'Following you':'Back to me';$('gps').setAttribute('aria-pressed',follow)};
+const gpsText=()=>{const t=follow?'Following your location':'Show my location';$('gps').title=t;$('gps').setAttribute('aria-label',t);$('gps').setAttribute('aria-pressed',follow)};
 function setPos(p,l){mid=null;usr=false;st.pos=p;st.label=l;froms()}
-for(const i of['km','max','min','plug','kwh']){$(i).value=st[i];$(i).addEventListener('input',()=>{if(i=='kwh'&&!(+$(i).value>0))return;st[i]=$(i).value;if(i=='km')centre();draw()})}
+for(const i of['km','max','min','plug','kwh']){$(i).value=st[i];$(i).addEventListener('input',()=>{if(i=='kwh'&&!(+$(i).value>0))return;st[i]=$(i).value;if(i=='km'){st.km0='';centre()}draw()})}
 $('ok').checked=st.ok;$('ok').onchange=e=>{st.ok=e.target.checked;draw()};$('co').onchange=e=>{st.co=e.target.value;draw()};
 // ADDRESS SEARCH: every named NZ street is in streets.json, so this works without an internet lookup.
 const AB={street:'st',saint:'st',road:'rd',avenue:'ave',av:'ave',drive:'dr',place:'pl',crescent:'cres',cr:'cres',terrace:'tce',ter:'tce',lane:'ln',highway:'hwy',parade:'pde',court:'ct',close:'cl',grove:'gr',boulevard:'blvd',mount:'mt',square:'sq',esplanade:'esp',quay:'qy'};
@@ -235,7 +236,12 @@ function findP1(text){const q=words(text).filter(w=>!/^(in|at|near|the)$/.test(w
     R.push({e,d,full,s:(full?100:0)+(first?30:0)+hit*10-PD.K[e.k][2]*7-(/^Mountain/.test(PD.K[e.k][0])?15:0)-Math.min(25,Math.log2(1+d)*3)})}
   return R.sort((a,b)=>b.s-a.s).slice(0,8).map(r=>({t:r.e.n,sub:PD.K[r.e.k][0]+' · '+PD.A[r.e.a]+' · '+dk(r.d)+' km',p:[r.e.y,r.e.x],ok:true,poi:1,full:r.full}))}
 // Streets and businesses in one list: exact names first, then the rest.
-function findAll(v){const a=find(v),b=findP(v),num=/^\s*\d/.test(v),sure=a.filter(r=>r.ok&&(r.num||r.town)),more=a.filter(r=>r.ok&&!sure.includes(r)),out=[...sure.slice(0,num?6:2),...b.filter(r=>r.full).slice(0,5),...(num?[]:[...more.slice(0,2),...b.filter(r=>!r.full),...more.slice(2)])];return(out.length?out:a.length?a:b).slice(0,9)}
+// REGIONS: [name, middle, km shown, 1 = a town has the same name, so the town is listed first]. Picking one widens the distance to cover it; the next town or address puts your own distance back.
+const REG=[['Northland',-35.6,174,100],['Auckland region',-36.85,174.75,50,1],['Waikato',-37.95,175.5,100],['Coromandel Peninsula',-36.95,175.65,50,1],['Bay of Plenty',-37.95,176.6,100],['Gisborne region',-38.4,178,100,1],["Hawke's Bay",-39.45,176.8,100],['Taranaki',-39.3,174.25,100],['Manawatū',-40.2,175.6,50],['Whanganui region',-39.75,175.2,50,1],['Manawatū-Whanganui',-39.8,175.5,100],['Wellington region',-41.1,175.1,50,1],['Wairarapa',-41.05,175.6,50],['Kāpiti Coast',-40.88,175.05,25],['Tasman',-41.3,172.8,100],['Nelson region',-41.27,173.28,50,1],['Marlborough',-41.65,173.75,100],['West Coast',-42.6,171.2,250],['Canterbury',-43.6,171.8,250],['Otago',-45.3,169.7,250],['Southland',-45.95,168.2,100],['Fiordland',-45.4,167.8,100]].map(([t,y,x,k,b])=>({t,sub:'Region',p:[y,x],km:k,reg:1,two:b,ok:true,w:words(t).join('')}));
+const regs=v=>{const q=words(v).filter(w=>w!='region').join('');return q.length<3?[]:REG.filter(g=>g.w.startsWith(q)).slice(0,3)};
+function findAll(v){const g=regs(v),o=findAll1(v);if(!g.length)return o;const top=g.filter(z=>!z.two),two=g.filter(z=>z.two),wantReg=/region/i.test(v);return(wantReg?[...g,...o.filter(z=>z.ok)]:[...top,...o.slice(0,1),...two,...o.slice(1)]).slice(0,9)}
+const ownKm=()=>{if(st.km0){st.km=st.km0;$('km').value=st.km;st.km0=''}};
+function findAll1(v){const a=find(v),b=findP(v),num=/^\s*\d/.test(v),sure=a.filter(r=>r.ok&&(r.num||r.town)),more=a.filter(r=>r.ok&&!sure.includes(r)),out=[...sure.slice(0,num?6:2),...b.filter(r=>r.full).slice(0,5),...(num?[]:[...more.slice(0,2),...b.filter(r=>!r.full),...more.slice(2)])];return(out.length?out:a.length?a:b).slice(0,9)}
 function find(text){let q=words(text);const num=/^\s*(?:(?:unit|flat|shop)\s*\w+[\s,]+)?(\d+\s*[a-z]?(?:\s*[\/-]\s*\d+\s*[a-z]?)?)[\s,]+/i.exec(text);
   if(num)q=words(text.slice(num[0].length));q=q.filter((w,i)=>!(i&&/^\d{4}$/.test(w)));if(!q.length||q.join('').length<2)return[];
   const P=pos(),R=[];for(const e of SD.L){const w=e.w;let i=0;while(i<w.length&&i<q.length&&w[i]===q[i])i++;
@@ -245,20 +251,22 @@ function find(text){let q=words(text);const num=/^\s*(?:(?:unit|flat|shop)\s*\w+
   if(R.some(r=>r.x))for(let i=R.length;i--;)if(!R[i].x)R.splice(i,1);
   R.sort((a,b)=>b.s-a.s||a.d-b.d);const seen=new Set(),out=[];for(const r of R){const sub=[...new Set([r.e.a,r.e.t].filter(z=>z>=0).map(z=>SD.A[z]))].filter(z=>z!=r.e.n).join(', '),k=r.e.n+sub;if(seen.has(k))continue;seen.add(k);out.push({t:(r.num?r.num+' ':'')+r.e.n,sub,p:[r.e.y,r.e.x],num:r.num,ok:!r.m,town:r.b});if(out.length==8)break}return out}
 const recent=store.get('ncf-recent',[]),box=$('from'),sug=$('sug');
-function list(h,head){hits=h;sug.innerHTML=(head?`<p>${head}</p>`:'')+h.map((r,i)=>`<button data-i="${i}">${esc(r.t)}<small>${esc(r.sub)}</small></button>`).join('');sug.hidden=!h.length&&!head}
-let busy=0;async function suggest(){const v=box.value,n=++busy;if(!v.trim())return list(recent,recent.length?'':'Type an address or a business, such as IKEA');
+const LOC=`<button class="loc" data-me>${$('gps').innerHTML}My location</button>`,isMe=v=>/^\s*(my|current)\s+loc|^\s*near me/i.test(v);
+function useMe(){sug.hidden=true;busy++;box.blur();locate()}
+function list(h,head){hits=h;sug.innerHTML=LOC+(head?`<p>${head}</p>`:'')+h.map((r,i)=>`<button data-i="${i}">${esc(r.t)}<small>${esc(r.sub)}</small></button>`).join('');sug.hidden=false}
+let busy=0;async function suggest(){const v=box.value,n=++busy;if(!v.trim()||isMe(v))return list(recent,recent.length?'':'Or type a region, town, address or business');
   if(!SD)list([],'Loading streets…');try{await Promise.all([loadS(),loadP().catch(()=>{})])}catch{return list([],'The street list did not load. Check your signal and try again.')}if(n!=busy)return;const h=findAll(v);list(h,!h.length?'No match. Check the spelling, or leave out the suburb.':h[0].ok?'':'No exact match. Did you mean one of these?')}
 // HOUSE NUMBERS: the house files hold a few known house positions along each street; the rest are worked out between them.
 const HN={};const loadH=k=>HN[k]||(HN[k]=fetch('house-'+k+'.json').then(r=>r.json()).then(j=>{const M=new Map();for(const r of j){const w=words(r[0]).join(' ');M.set(w,(M.get(w)||[]).concat(r.slice(1)))}return M}).catch(e=>{delete HN[k];throw e}));
 function unhouse(t){let i=0,n=0,a=0,b=0;const o=[],rd=()=>{let r=0,m=0,c;do{c=t.charCodeAt(i++)-63;r|=(c&31)<<m;m+=5}while(c>=32);return r&1?~(r>>1):r>>1};while(i<t.length){n+=rd();a+=rd();b+=rd();o.push([n,a/1e4,b/1e4])}return o}
 async function house(name,num,near){const c0=words(name).join('')[0],M=await loadH(['ab','cde','fghij','klm','nopq','rs','tuv','wxyz0'].findIndex(g=>g.includes(/[a-z]/.test(c0)?c0:'0'))+1),n=+(/(\d+)[a-z]?$/i.exec(num)||[])[1];let best=null;for(const t of M.get(words(name).join(' '))||[]){const o=unhouse(t);let d=1e9;for(const p of o)d=Math.min(d,km(near,[p[1],p[2]]));const out=n<o[0][0]?o[0][0]-n:n>o[o.length-1][0]?n-o[o.length-1][0]:0;if(d>12||out>30)continue;const sc=d+out/20;if(!best||sc<best.sc)best={sc,o}}
   if(!best)return null;const o=best.o;if(n<=o[0][0])return[o[0][1],o[0][2]];for(let i=1;i<o.length;i++)if(n<=o[i][0]){const f=(n-o[i-1][0])/(o[i][0]-o[i-1][0]||1);return[o[i-1][1]+(o[i][1]-o[i-1][1])*f,o[i-1][2]+(o[i][2]-o[i-1][2])*f]}return[o[o.length-1][1],o[o.length-1][2]]}
-async function pick(r){stopGps();sug.hidden=true;busy++;box.blur();const l=r.poi?r.t:r.t+(r.sub?', '+r.sub:'');let p=r.p;
-  const use=()=>{around(p,l,true)};use();const k=recent.findIndex(z=>z.t==r.t&&z.sub==r.sub);if(k>=0)recent.splice(k,1);recent.unshift({...r,p});recent.length=Math.min(recent.length,6);store.set('ncf-recent',recent);
+async function pick(r){stopGps();sug.hidden=true;busy++;box.blur();if(r.reg){st.km0=st.km0||st.km;st.km=''+r.km;$('km').value=st.km}else ownKm();const l=r.poi||r.reg?r.t:r.t+(r.sub?', '+r.sub:'');let p=r.p;
+  const use=()=>{around(p,l,true);if(r.reg)centre()};use();const k=recent.findIndex(z=>z.t==r.t&&z.sub==r.sub);if(k>=0)recent.splice(k,1);recent.unshift({...r,p});recent.length=Math.min(recent.length,6);store.set('ncf-recent',recent);
   if(r.num)try{const h=await house(r.t.slice(r.num.length+1),r.num,r.p);if(h&&st.label==l){recent[0].p=h;store.set('ncf-recent',recent);p=h;use()}}catch{}}
-box.addEventListener('focus',()=>{box.select();loadS().catch(()=>{});loadP().catch(()=>{});list(recent,recent.length?'':'Type an address or a business, such as IKEA')});
-box.addEventListener('input',suggest);box.addEventListener('keydown',async e=>{if(e.key=='Enter'){e.preventDefault();await suggest();if(hits[0]&&box.value.trim()&&hits[0].ok!==false)pick(hits[0])}if(e.key=='Escape'){sug.hidden=true;box.blur()}});
-sug.addEventListener('pointerdown',e=>e.preventDefault());sug.onclick=e=>{const b=e.target.closest('[data-i]');if(b)pick(hits[b.dataset.i])};
+box.addEventListener('focus',()=>{box.select();loadS().catch(()=>{});loadP().catch(()=>{});list(recent,recent.length?'':'Or type a region, town, address or business')});
+box.addEventListener('input',suggest);box.addEventListener('keydown',async e=>{if(e.key=='Enter'){e.preventDefault();if(isMe(box.value))return useMe();await suggest();if(hits[0]&&box.value.trim()&&hits[0].ok!==false)pick(hits[0])}if(e.key=='Escape'){sug.hidden=true;box.blur()}});
+sug.addEventListener('pointerdown',e=>e.preventDefault());sug.onclick=e=>{if(e.target.closest('[data-me]'))return useMe();const b=e.target.closest('[data-i]');if(b)pick(hits[b.dataset.i])};
 box.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===box)return;sug.hidden=true;froms()},150));$('clr').onclick=()=>{box.value='';box.focus();suggest()};
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.sort=b.dataset.s;draw();if(inList)show('list',true)});
 // MAP / LIST on a phone: one page, map above list. The buttons jump between them and light up to match wherever you have swiped to.
@@ -275,18 +283,18 @@ function around(p,l,keep){setPos(p,l);if(!keep)st.sort='dist';if(+st.km<25){st.k
 const GM='<a href="https://www.google.com/maps/search/EV+charging+station/" target="_blank" rel="noopener">Google Maps near me</a>';
 async function awake(){try{if(watch!==null&&!document.hidden)lock=await navigator.wakeLock.request('screen')}catch{}}
 document.addEventListener('visibilitychange',awake);
-function stopGps(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;follow=false;lastAt=null;try{lock?.release()}catch{}lock=null;gpsText()}
-function locate(){const b=$('gps');if(!navigator.geolocation)return fail({});$('msg').hidden=true;
+function stopGps(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;follow=false;lastAt=null;try{lock?.release()}catch{}lock=null;finding=false;gpsText();froms()}
+function locate(){const b=$('gps');if(!navigator.geolocation)return fail({});$('msg').hidden=true;ownKm();
   if(watch!==null&&lastAt){follow=true;gpsText();around(st.pos,'My location',true);lastAt=st.pos;return}
-  if(watch!==null)navigator.geolocation.clearWatch(watch);b.setAttribute('aria-busy','true');
+  if(watch!==null)navigator.geolocation.clearWatch(watch);b.setAttribute('aria-busy','true');finding=true;froms();
   watch=navigator.geolocation.watchPosition(p=>{b.removeAttribute('aria-busy');moved([p.coords.latitude,p.coords.longitude])},e=>{b.removeAttribute('aria-busy');if(e.code==1||!lastAt){stopGps();fail(e)}},{enableHighAccuracy:true,timeout:20000,maximumAge:2000})}
-function moved(p){if(!lastAt){follow=true;around(p,'My location');lastAt=p;gpsText();awake();return}
+function moved(p){finding=false;if(!lastAt){follow=true;around(p,'My location');lastAt=p;gpsText();awake();return}
   st.pos=p;st.label='My location';dot?.setLatLng(p);tag?.setLatLng(p);if(follow&&map)map.panTo(p,{animate:true,duration:.9,easeLinearity:1});
   if(!pinAt||km(pinAt,p)>.03){pinAt=p;setTimeout(()=>pins(),950)}
   // Refresh the list every 100 m, but not while a price is being typed in.
   if(follow&&km(lastAt,p)>.1&&!document.querySelector('.set')){lastAt=p;draw(true)}}
 function fail(e){if(framed)say('This version runs inside Claude, which can\'t see your phone\'s location. Type an address or business in the box at the top instead.',GM);
-  else if(e.code==1)say('Location is turned off for this app. In your phone\'s settings, allow Location for this app or your browser, then tap Near me again.',GM);
+  else if(e.code==1)say('Location is turned off for this app. In your phone\'s settings, allow Location for this app or your browser, then tap the location button again.',GM);
   else say('Your phone couldn\'t get a location. Try again outside, or type your address in the box at the top.',GM)}
 $('gps').onclick=locate;
 $('more').onclick=()=>{shown+=30;draw(true)};
