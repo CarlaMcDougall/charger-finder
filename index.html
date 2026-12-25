@@ -38,7 +38,8 @@ main{max-width:1240px;margin:auto;padding:0 16px 32px}
 #map{height:70vh;min-height:420px;margin:0 -16px;background:var(--sea);z-index:0}
 .f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 0}
 .f label{font-size:13px;font-weight:500;color:var(--soft)}.f select,.f input[type=number]{width:100%;margin-top:2px}select,.f input[type=number]{font-size:12.5px;min-height:40px;padding:0 4px}
-.f .chk{grid-column:1/-1;display:flex;align-items:center;gap:10px;color:var(--ink);font-size:14px}.chk small{color:var(--soft)}.chk input{width:22px;min-height:22px}
+.f .chk{display:flex;align-items:center;align-self:end;min-height:40px;gap:7px;color:var(--ink);font-size:12.5px;line-height:1.15}.chk input{flex:none;width:22px;min-height:22px;padding:0;margin:0}
+.f2{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;padding:12px 0 8px;font-size:13px;color:var(--soft)}.f2 input{width:64px;min-height:36px;padding:0 6px;font-size:14px;margin-left:4px}
 #sum{font-weight:600;font-size:18px;margin:4px 0 10px}
 #mapbox{position:relative;margin:0 -16px;z-index:0}#mapbox #map{margin:0}
 #mid{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:890;pointer-events:none;border:3px solid #d21f5b;border-radius:50%;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff}#mid::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#d21f5b}
@@ -52,17 +53,18 @@ main{max-width:1240px;margin:auto;padding:0 16px 32px}
 .me{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#1266d6;border:4px solid #fff;box-shadow:0 0 0 3px #1266d6,0 0 0 14px #1266d633}
 .mel{position:absolute;top:20px;transform:translateX(-50%);background:#1266d6;color:#fff;font:700 13px/1 Barlow,sans-serif;padding:5px 8px;border-radius:6px;white-space:nowrap}
 .leaflet-popup-content{font:15px/1.4 Barlow,sans-serif}.leaflet-popup-content a{color:#0b4a8f;font-weight:600}
-@media(min-width:900px){main{display:grid;grid-template-columns:1.2fr 1fr;gap:0 24px}#mapbox{height:calc(100vh - 40px);position:sticky;top:20px;margin:20px 0;grid-row:1/9}#map{height:100%;border-radius:12px}.r{grid-column:2}}
+@media(max-width:899px){.f{gap:6px;padding:8px 0}main{padding-top:0}.f{margin:0 -6px}.f label>span:first-child:not(:last-child){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.f select{margin-top:0}#map{height:calc(100vh - 290px);height:calc(100svh - 274px);min-height:340px}}
+@media(min-width:900px){main{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto 1fr;gap:0 24px}.f{grid-column:2;padding-top:20px}#mapbox{height:calc(100vh - 40px);position:sticky;top:20px;margin:20px 0;grid-column:1;grid-row:1/3}#map{height:100%;border-radius:12px}.r{grid-column:2}}
 </style>
-<main><div id="mapbox"><div id="map" role="region" aria-label="Map of chargers"></div><div id="ld" role="status">Loading chargers…</div><span id="mid" hidden aria-hidden="true"></span><button id="gps"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffc928" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="#ffc928"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>Near me</button><div id="msg" role="alert" hidden></div></div>
-<div class="r"><div class="f">
-<label for="km">Within<select id="km"><option value="10">10 km</option><option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option><option value="250">250 km</option><option value="9999">All of NZ</option></select></label>
-<label for="max">Price per kWh<select id="max"><option value="9">Any price</option><option value=".5">Up to 50c</option><option value=".6">Up to 60c</option><option value=".8">Up to 80c</option><option value=".9">Up to 90c</option></select></label>
-<label for="min">Speed<select id="min"><option value="0">Any speed</option><option value="20">20+ kW</option><option value="50">50+ kW</option><option value="100">100+ kW</option><option value="150">150+ kW</option></select></label>
-<label for="plug">Plug<select id="plug"><option value="">Any plug</option><option>CCS</option><option>Type 2</option><option>CHAdeMO</option></select></label>
-<label for="co">Company<select id="co"><option value="">All</option></select></label>
-<label for="kwh">Top-up (kWh)<input id="kwh" type="number" inputmode="numeric" min="1" max="150"></label>
-<label class="chk" for="ok"><input id="ok" type="checkbox"><span>Hide chargers that are out of service <small>(checked 25 December, 11 am)</small></span></label></div>
+<main><div class="f" role="group" aria-label="Filters">
+<label for="km"><span>Distance</span><select id="km"><option value="10">Within 10 km</option><option value="25">Within 25 km</option><option value="50">Within 50 km</option><option value="100">Within 100 km</option><option value="250">Within 250 km</option><option value="9999">All of NZ</option></select></label>
+<label for="max"><span>Price per kWh</span><select id="max"><option value="9">Any price</option><option value=".5">Up to 50c</option><option value=".6">Up to 60c</option><option value=".8">Up to 80c</option><option value=".9">Up to 90c</option></select></label>
+<label for="min"><span>Speed</span><select id="min"><option value="0">Any speed</option><option value="20">20+ kW</option><option value="50">50+ kW</option><option value="100">100+ kW</option><option value="150">150+ kW</option></select></label>
+<label for="plug"><span>Plug</span><select id="plug"><option value="">Any plug</option><option>CCS</option><option>Type 2</option><option>CHAdeMO</option></select></label>
+<label for="co"><span>Company</span><select id="co"><option value="">All companies</option></select></label>
+<label class="chk" for="ok"><input id="ok" type="checkbox"><span>Hide out of service</span></label></div>
+<div id="mapbox"><div id="map" role="region" aria-label="Map of chargers"></div><div id="ld" role="status">Loading chargers…</div><span id="mid" hidden aria-hidden="true"></span><button id="gps"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffc928" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="#ffc928"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>Near me</button><div id="msg" role="alert" hidden></div></div>
+<div class="r"><div class="f2"><label for="kwh">Top-up (kWh) <input id="kwh" type="number" inputmode="numeric" min="1" max="150"></label><small>Out of service checked 25 December, 11 am</small></div>
 <p id="sum" role="status">Loading chargers…</p>
 <style>
 #list{list-style:none;margin:0;padding:0}
@@ -155,7 +157,7 @@ const src=r=>r.u?[r.u,/z\.co\.nz/.test(r.u)?'Z station page':'Centre website']:r
 const info=r=>[src(r),rev(r)].filter(Boolean).map(([u,t])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`),links=r=>info(r).join('')+`<a href="${go(r)}"${droid&&!framed?'':' target="_blank"'} rel="noopener">Navigate</a>`;
 const go=r=>(droid&&!framed?`intent:q=${r.y},${r.x}&mode=d#Intent;scheme=google.navigation;package=com.google.android.apps.maps;S.browser_fallback_url=${encodeURIComponent(web(r))};end`:web(r)),kw=w=>w?w+' kW':'speed not listed',dk=d=>d<10?d.toFixed(1):Math.round(d);
 function total(){const nm=mid?'the middle of the map':st.pos?(st.label||'your spot'):st.from;$('sum').textContent=rows.length?`${view.length} charger site${view.length==1?'':'s'} ${st.km=='9999'?'in NZ':'within '+st.km+' km of '+nm}`+(view.length?'':'. Try a wider distance or fewer filters.'):'Loading chargers…';$('mid').hidden=!mid||!usr}
-function note(){const n=$('ld'),t=!rows.length?(bad?'The chargers did not load. Tap here to try again.':'Loading chargers…'):!view.length?'No chargers match. Check your filters below the map.':'';n.hidden=!t;n.textContent=t}
+function note(){const n=$('ld'),t=!rows.length?(bad?'The chargers did not load. Tap here to try again.':'Loading chargers…'):!view.length?'No chargers match. Check your filters.':'';n.hidden=!t;n.textContent=t}
 let bad=false;function draw(keep){if(!keep)shown=30;store.set('ncf',st);view=calc();total();note();
   $('list').innerHTML=view.slice(0,shown).map((b,i)=>{const{r,k,q}=b,T=tiers(r),ns=[...new Set(T.map(t=>t.q?.note&&(T.length>1&&T.some(o=>o.q?.note!=t.q.note)?tk(t)+': ':'')+t.q.note).filter(Boolean))],ks=r.k.filter(c=>!(st.ok&&c.s===0)).map(c=>`${esc(c.p)} ${kw(c.w)} ${c.c?'×'+c.c:''}${c.s===0?' (out of service)':''}`).join(', ');
     return`<li style="--c:var(--c${shade(b)})"><h2>${esc(r.t)}</h2><div class="p">${T.map((t,j)=>`<div${j?' class="p2"':''}>${t.q?ptxt(t.q):'Price?'}<small>${tk(t)}</small></div>`).join('')}</div><p>${esc(r.c)}${r.a?', '+esc(r.a.replace(/,? ?(New Zealand|NZL?)$/,'')):''}</p>
@@ -190,7 +192,7 @@ async function setup(){
   const shift=()=>{const c=map.getCenter();if(follow||!usr||map.latLngToContainerPoint(pos()).distanceTo(map.getSize().divideBy(2))<3)return false;mid=[c.lat,c.lng];return true};
   let last=0;map.on('move',()=>{const t=Date.now();if(t-last<200)return;last=t;if(shift()){view=calc();total();pins(true)}});
   map.on('moveend',()=>{shift();const z=map.getZoom(),same=z==lastZ;lastZ=z;if(follow&&same)pins(true);else if(usr&&mid)draw();else pins()});let lastZ=map.getZoom()}
-function opts(){const c={};rows.forEach(r=>c[r.c]=(c[r.c]||0)+1);const nw=rows.filter(r=>r.nw).length;$('co').innerHTML='<option value="">All</option>'+(nw?`<option value="*new">Newly added (${nw})</option>`:'')+`<option value="*cc">Charge Collective app (${rows.filter(cc).length})</option>`+Object.keys(c).sort((a,b)=>c[b]-c[a]).map(n=>`<option value="${esc(n)}">${esc(n)} (${c[n]})</option>`).join('');if(!c[st.co]&&st.co!='*new'&&st.co!='*cc')st.co='';$('co').value=st.co}
+function opts(){const c={};rows.forEach(r=>c[r.c]=(c[r.c]||0)+1);const nw=rows.filter(r=>r.nw).length;$('co').innerHTML='<option value="">All companies</option>'+(nw?`<option value="*new">Newly added (${nw})</option>`:'')+`<option value="*cc">Charge Collective app (${rows.filter(cc).length})</option>`+Object.keys(c).sort((a,b)=>c[b]-c[a]).map(n=>`<option value="${esc(n)}">${esc(n)} (${c[n]})</option>`).join('');if(!c[st.co]&&st.co!='*new'&&st.co!='*cc')st.co='';$('co').value=st.co}
 function froms(){$('from').value=st.pos?st.label:st.from}
 // GPS: watch = the phone is sending your position; follow = the map stays on you. Dragging the map stops the following but the dot still moves.
 let pinAt=null,watch=null,follow=false,lastAt=null,lock=null;
