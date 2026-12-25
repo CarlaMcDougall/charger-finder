@@ -74,7 +74,7 @@ body{padding-bottom:var(--bar)}header{position:sticky;top:var(--stick,-200px);z-
 <main><div class="f" role="group" aria-label="Filters">
 <label for="km"><span>Distance</span><select id="km"><option value="10">Within 10 km</option><option value="25">Within 25 km</option><option value="50">Within 50 km</option><option value="100">Within 100 km</option><option value="250">Within 250 km</option><option value="9999">All of NZ</option></select></label>
 <label for="max"><span>Price per kWh</span><select id="max"><option value="9">Any price</option><option value=".5">Up to 50c</option><option value=".6">Up to 60c</option><option value=".8">Up to 80c</option><option value=".9">Up to 90c</option></select></label>
-<label for="min"><span>Speed</span><select id="min"><option value="0">Any speed</option><option value="20">20+ kW</option><option value="50">50+ kW</option><option value="100">100+ kW</option><option value="150">150+ kW</option></select></label>
+<label for="min"><span>Speed</span><select id="min"><option value="0">Any speed</option><optgroup label="AC chargers"><option value="a0">AC under 7 kW</option><option value="a7">AC 7 kW+</option><option value="a20">AC 20 kW+</option></optgroup><optgroup label="DC chargers"><option value="d20">DC 20 kW+</option><option value="d30">DC 30 kW+</option><option value="d50">DC 50 kW+</option><option value="d60">DC 60 kW+</option><option value="d75">DC 75 kW+</option><option value="d100">DC 100 kW+</option><option value="d120">DC 120 kW+</option><option value="d150">DC 150 kW+</option><option value="d160">DC 160 kW+</option><option value="d180">DC 180 kW+</option><option value="d200">DC 200 kW+</option><option value="d250">DC 250 kW+</option><option value="d300">DC 300 kW+</option></optgroup></select></label>
 <label for="plug"><span>Plug</span><select id="plug"><option value="">Any plug</option><option>CCS</option><option>Type 2</option><option>CHAdeMO</option></select></label>
 <label for="co"><span>Company</span><select id="co"><option value="">All companies</option></select></label>
 <label class="chk" for="ok"><input id="ok" type="checkbox"><span>Hide out of service</span></label></div>
@@ -130,6 +130,7 @@ function rate(r,plug,kw){
 const CO=o=>/^MERIDIAN|^Meridian/.test(o)?'Meridian Zero':/^WEL/.test(o)?'We.EV':/^JOLT/i.test(o)?'Jolt':/^ChargeNet/.test(o)?'ChargeNet':/^BP/.test(o)?'bp':/Ormiston/.test(o)?'Ormiston Town Centre':/^Hiko/.test(o)?'Hikotron':/^(Counties|The Lines)/.test(o)?'OpenLoop':o.replace(/ Ltd$/,'')||'Company not listed';
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const st=Object.assign({from:'Napier',pos:null,sort:'price',km:'50',max:'9',min:'0',plug:'',co:'',kwh:'20',ok:true},store.get('ncf',{})),mine=store.get('ncf-prices',{});
+if(/^\d+$/.test(st.min)&&+st.min)st.min='d'+st.min;
 // Top-up is optional: blank means 20 kWh.
 if(!(+st.kwh>0))st.kwh='20';
 let rows=[],shown=30,view=[],pv=[],map,layer,me;
@@ -151,8 +152,8 @@ const money=v=>'$'+v.toFixed(2),ptxt=q=>!q.hi&&!q.min?'Free':q.lo==q.hi?money(q.
 const isAC=k=>/^Type/.test(k.p),cls=k=>(isAC(k)?'AC':'DC')+(k.w||''),ask=(r,k)=>{const m=mine[r.id+'|'+cls(k)]??mine[r.id];return m!=null?{lo:m,hi:m,mine:1,note:'Your price'}:k.r};
 function tiers(r){const T=[];for(const k of r.k){if(st.ok&&k.s===0||st.plug&&!k.p.startsWith(st.plug)||slow(k))continue;const q=ask(r,k),ac=isAC(k),t=T.find(t=>t.ac==ac&&(q&&t.q?t.q.lo==q.lo&&t.q.hi==q.hi&&(t.q.min||0)==(q.min||0):!q&&!t.q));if(t){t.w=Math.max(t.w||0,k.w||0)||null;t.c.add(cls(k))}else T.push({ac,q,w:k.w,c:new Set([cls(k)])})}
   return T.sort((a,b)=>a.ac-b.ac||(b.w||0)-(a.w||0))}
-// Fast chargers with no listed speed still show up to the 50 kW filter.
-const slow=k=>+st.min&&!(k.w>=+st.min||(!k.w&&!isAC(k)&&+st.min<=50));
+// Speed box: a0 = AC under 7 kW, a7 / a20 = AC from that speed, d50 = DC from 50 kW. No listed speed: AC shows under 7 kW+, DC shows up to 50 kW+.
+const slow=k=>{const m=/^([ad])(\d+)$/.exec(st.min);if(!m)return false;const n=+m[2];if((m[1]=='a')!=isAC(k))return true;return m[1]=='a'?(n?(k.w?k.w<n:n>7):!(k.w<7&&k.w)):(k.w?k.w<n:n>50)};
 // A site takes the colour of its cheapest option, however the list is sorted.
 const shade=b=>{const l=tiers(b.r).filter(t=>t.q).map(t=>band({q:t.q,eff:cost(t.q,t.w)/(+st.kwh||20)}));return l.length?Math.min(...l):0};
 const tk=t=>(t.ac?'AC':'DC')+(t.w?' '+t.w+' kW':'');
