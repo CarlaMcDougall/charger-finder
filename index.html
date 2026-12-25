@@ -94,7 +94,7 @@ body{padding-bottom:var(--bar)}header{position:sticky;top:var(--stick,-200px);z-
 </style>
 <ul id="list"></ul><button id="more" hidden>Show more</button>
 <footer><p><b>Prices are a guide, not live.</b> ChargeNet prices are its own listed price for each site on 25 December 2026. Other companies show their usual price, and some sites differ. Check the price before you plug in. If you see a different price, tap “Fix price” and this phone will use yours.</p>
-<p>Distances are in a straight line; the drive is longer. “This charger's page” opens that charger on Open Charge Map; drivers write those pages, so prices there can be old. Reviews are on PlugShare: close its sign-up box to see them. Charging times assume the charger's full listed speed; your car may take less, and charging slows as the battery fills. Idle fees for staying plugged in after charging are not counted.</p>
+<p>Distances are in a straight line; the drive is longer. Reviews are on PlugShare: close its sign-up box to see them. Charging times assume the charger's full listed speed; your car may take less, and charging slows as the battery fills. Idle fees for staying plugged in after charging are not counted.</p>
 <p id="src"></p></footer></div></main>
 <div id="tabs" role="group" aria-label="Show map or list"><button data-v="map" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>Map</button><button data-v="list" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span id="lt">List</span></button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -170,10 +170,8 @@ const PAGE={'Meridian Zero':['https://zero.meridianenergy.co.nz/chargers','Zero 
 // PlugShare page numbers: [number, latitude, longitude]. The page shows drivers' price, comments and faults for that one charger.
 const PS=[[98334,-39.49248,176.9148],[622864,-39.4934,176.91154],[147411,-39.4955,176.91745],[200435,-39.52568,176.86175],[1457499,-39.63795,176.83876],[633370,-39.63079,176.83064],[147410,-39.63846,176.85056],[337669,-39.62162,176.88977],[119332,-39.17445,176.62494],[90575,-39.9941,176.55538],[166726,-37.77867,175.29876]];
 const known=r=>r.ps?[r.ps]:PS.find(p=>near({y:p[1],x:p[2]},r)<.15);
-// The page for this one charger: PlugShare where its number is known, otherwise Open Charge Map (oc = its number there).
-// Open Charge Map prices are years old for most companies, so its page is only linked where our price came from there, or no better page exists.
-const ocOK=r=>/Open Charge Map/.test(r.m||'')||!src(r)&&!/^(Counties|Chargefox)/.test(r.o);
-const rev=r=>{const p=known(r);return p?['https://www.plugshare.com/location/'+p[0],'Reviews']:r.oc&&ocOK(r)?['https://openchargemap.org/poi/details/'+r.oc,'This charger\'s page']:null};
+// PlugShare page for this one charger, where its number is known.
+const rev=r=>{const p=known(r);return p?['https://www.plugshare.com/location/'+p[0],'Reviews']:null};
 const src=r=>r.u?[r.u,/z\.co\.nz/.test(r.u)?'Z station page':'Centre website']:r.i?['https://map.charge.net.nz/?site='+r.i,'Live price']:/^Tesla Super/.test(r.o)&&r.ref?['https://www.tesla.com/en_nz/findus/location/supercharger/'+r.ref,'Tesla price page']:/^The Lines/.test(r.o)?['https://www.thelinescompany.co.nz/our-network/find-ev-chargers/','The Lines Company prices']:PAGE[r.c]||null;
 const info=r=>[src(r),rev(r)].filter(Boolean).map(([u,t])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`),links=r=>info(r).join('')+`<a href="${go(r)}"${droid&&!framed?'':' target="_blank"'} rel="noopener">Navigate</a>`;
 const go=r=>(droid&&!framed?`intent:q=${r.y},${r.x}&mode=d#Intent;scheme=google.navigation;package=com.google.android.apps.maps;S.browser_fallback_url=${encodeURIComponent(web(r))};end`:web(r)),kw=w=>w?w+' kW':'speed not listed',dk=d=>d<10?d.toFixed(1):Math.round(d);
