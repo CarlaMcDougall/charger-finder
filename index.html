@@ -2,7 +2,7 @@
 <html lang="en-NZ"><head><meta charset="utf-8">
 <title>NZ charger finder</title>
 <meta name="claude:search" content="A finder for public electric car chargers across New Zealand. Type a starting address, then sort chargers by price per kWh, distance or speed in kW on a map and a list. Shows the cost of a top-up, plug types and directions. Blue road-sign look. Also called an EV charging price comparison or charging station map.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b4a8f">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="nz3-192.png"><link rel="apple-touch-icon" href="nz3-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
@@ -55,7 +55,17 @@ main{max-width:1240px;margin:auto;padding:0 16px 32px}
 .mel{position:absolute;top:20px;transform:translateX(-50%);background:#1266d6;color:#fff;font:700 13px/1 Barlow,sans-serif;padding:5px 8px;border-radius:6px;white-space:nowrap}
 .leaflet-popup-content{font:15px/1.4 Barlow,sans-serif}.leaflet-popup-content a{color:#0b4a8f;font-weight:600}
 @media(max-width:899px){.f{gap:6px;padding:8px 0}main{padding-top:0}.f{margin:0 -6px}.f label>span:first-child:not(:last-child){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.f select{margin-top:0}#map{height:calc(100vh - 290px);height:calc(100svh - 274px);min-height:340px}}
-@media(min-width:900px){main{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto 1fr;gap:0 24px}.f{grid-column:2;padding-top:20px}#mapbox{height:calc(100vh - 40px);position:sticky;top:20px;margin:20px 0;grid-column:1;grid-row:1/3}#map{height:100%;border-radius:12px}.r{grid-column:2}}
+@media(min-width:900px){main{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto 1fr;gap:0 24px}.f{grid-column:2;padding-top:20px}#mapbox{height:calc(100vh - 40px);position:sticky;top:20px;margin:20px 0;grid-column:1;grid-row:1/3}#map{height:100%;border-radius:12px}.r{grid-column:2}#tabs,#up{display:none}}
+/* Phone: a "swipe up" strip under the map, and Map / List buttons fixed at the bottom. The sort buttons stay on screen in the list. */
+@media(max-width:899px){:root{--bar:calc(64px + env(safe-area-inset-bottom))}
+body{padding-bottom:var(--bar)}header{position:sticky;top:var(--stick,-200px);z-index:1000}
+#map{height:calc(100vh - var(--used,400px));height:calc(100svh - var(--used,400px));min-height:220px}
+#up{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:calc(100% + 32px);height:58px;margin:-14px -16px 0;padding:0 12px;border:0;border-radius:16px 16px 0 0;background:var(--bg);color:var(--go);font-size:16px;line-height:1.2;box-shadow:0 -3px 10px #0004}
+#up::before{content:'';width:44px;height:5px;border-radius:3px;background:var(--soft)}#up span{display:flex;align-items:center;gap:7px}
+#mapbox .leaflet-bottom{bottom:14px}#gps{bottom:40px}
+.r{min-height:calc(100vh - 120px);min-height:calc(100svh - 120px)}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:1100;display:flex;gap:4px;padding:6px 12px calc(6px + env(safe-area-inset-bottom));background:var(--sign)}
+#tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:10px;background:#073568;color:#fff;font-size:18px}#tabs [aria-pressed=true]{background:#ffc928;color:#10202f}}
 </style>
 <main><div class="f" role="group" aria-label="Filters">
 <label for="km"><span>Distance</span><select id="km"><option value="10">Within 10 km</option><option value="25">Within 25 km</option><option value="50">Within 50 km</option><option value="100">Within 100 km</option><option value="250">Within 250 km</option><option value="9999">All of NZ</option></select></label>
@@ -65,6 +75,7 @@ main{max-width:1240px;margin:auto;padding:0 16px 32px}
 <label for="co"><span>Company</span><select id="co"><option value="">All companies</option></select></label>
 <label class="chk" for="ok"><input id="ok" type="checkbox"><span>Hide out of service</span></label></div>
 <div id="mapbox"><div id="map" role="region" aria-label="Map of chargers"></div><div id="ld" role="status">Loading chargers…</div><span id="mid" hidden aria-hidden="true"></span><button id="gps"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffc928" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="#ffc928"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>Near me</button><div id="msg" role="alert" hidden></div></div>
+<button id="up"><span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11l6-6 6 6"/></svg><b id="upt">Swipe up for the list</b></span></button>
 <div class="r"><div class="f2"><label for="kwh">Top-up (kWh) <input id="kwh" type="number" inputmode="numeric" min="1" max="150"></label><small>Out of service checked 25 December, 11 am</small></div>
 <p id="sum" role="status">Loading chargers…</p>
 <style>
@@ -81,6 +92,7 @@ main{max-width:1240px;margin:auto;padding:0 16px 32px}
 <footer><p><b>Prices are a guide, not live.</b> ChargeNet prices are its own listed price for each site on 25 December 2026. Other companies show their usual price, and some sites differ. Check the price before you plug in. If you see a different price, tap “Fix price” and this phone will use yours.</p>
 <p>Distances are in a straight line; the drive is longer. “This charger's page” opens that charger on Open Charge Map; drivers write those pages, so prices there can be old. Reviews are on PlugShare: close its sign-up box to see them. Charging times assume the charger's full listed speed; your car may take less, and charging slows as the battery fills. Idle fees for staying plugged in after charging are not counted.</p>
 <p id="src"></p></footer></div></main>
+<div id="tabs" role="group" aria-label="Show map or list"><button data-v="map" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>Map</button><button data-v="list" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span id="lt">List</span></button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="roadmap.js"></script>
 <script>
@@ -157,7 +169,7 @@ const rev=r=>{const p=known(r);return p?['https://www.plugshare.com/location/'+p
 const src=r=>r.u?[r.u,/z\.co\.nz/.test(r.u)?'Z station page':'Centre website']:r.i?['https://map.charge.net.nz/?site='+r.i,'Live price']:/^Tesla Super/.test(r.o)&&r.ref?['https://www.tesla.com/en_nz/findus/location/supercharger/'+r.ref,'Tesla price page']:/^The Lines/.test(r.o)?['https://www.thelinescompany.co.nz/our-network/find-ev-chargers/','OpenLoop price page']:PAGE[r.c]||null;
 const info=r=>[src(r),rev(r)].filter(Boolean).map(([u,t])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`),links=r=>info(r).join('')+`<a href="${go(r)}"${droid&&!framed?'':' target="_blank"'} rel="noopener">Navigate</a>`;
 const go=r=>(droid&&!framed?`intent:q=${r.y},${r.x}&mode=d#Intent;scheme=google.navigation;package=com.google.android.apps.maps;S.browser_fallback_url=${encodeURIComponent(web(r))};end`:web(r)),kw=w=>w?w+' kW':'speed not listed',dk=d=>d<10?d.toFixed(1):Math.round(d);
-function total(){const nm=mid?'the middle of the map':st.pos?(st.label||'your spot'):st.from;$('sum').textContent=rows.length?`${view.length} charger site${view.length==1?'':'s'} ${st.km=='9999'?'in NZ':'within '+st.km+' km of '+nm}`+(view.length?'':'. Try a wider distance or fewer filters.'):'Loading chargers…';$('mid').hidden=!mid||!usr}
+function total(){const nm=mid?'the middle of the map':st.pos?(st.label||'your spot'):st.from;$('sum').textContent=rows.length?`${view.length} charger site${view.length==1?'':'s'} ${st.km=='9999'?'in NZ':'within '+st.km+' km of '+nm}`+(view.length?'':'. Try a wider distance or fewer filters.'):'Loading chargers…';$('mid').hidden=!mid||!usr;const n=view.length;$('lt').textContent=n?`List (${n})`:'List';$('upt').textContent=n?`Swipe up for the list of ${n} site${n==1?'':'s'}`:'Swipe up for the list'}
 // Charging time at the charger's full listed speed.
 const mins=w=>{const m=Math.max(1,Math.round((+st.kwh||20)/w*60));return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
 const bill=T=>{const L=T.filter(t=>t.q||t.w).map(t=>(T.length>1?tk(t)+': ':'')+[t.q?'Costs '+(cost(t.q,t.w)<.005?'<strong>$0 (free)</strong>':`${t.q.lo!=t.q.hi?'up to ':'about '}<strong>${money(cost(t.q,t.w))}</strong>`):'',t.w?`${t.q?'c':'C'}harging time <strong>${mins(t.w).replace(/ /g,'&nbsp;')}</strong>`:''].filter(Boolean).join(', '));return L.length?`For ${esc(st.kwh)} kWh${L.length>1?':<br>':': '}`+L.join('<br>'):''};
@@ -248,7 +260,14 @@ box.addEventListener('focus',()=>{box.select();loadS().catch(()=>{});loadP().cat
 box.addEventListener('input',suggest);box.addEventListener('keydown',async e=>{if(e.key=='Enter'){e.preventDefault();await suggest();if(hits[0]&&box.value.trim()&&hits[0].ok!==false)pick(hits[0])}if(e.key=='Escape'){sug.hidden=true;box.blur()}});
 sug.addEventListener('pointerdown',e=>e.preventDefault());sug.onclick=e=>{const b=e.target.closest('[data-i]');if(b)pick(hits[b.dataset.i])};
 box.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement===box)return;sug.hidden=true;froms()},150));$('clr').onclick=()=>{box.value='';box.focus();suggest()};
-document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.sort=b.dataset.s;draw()});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.sort=b.dataset.s;draw();if(inList)show('list',true)});
+// MAP / LIST on a phone: one page, map above list. The buttons jump between them and light up to match wherever you have swiped to.
+const phone=matchMedia('(max-width:899px)'),R0=document.querySelector('.r'),HD=document.querySelector('header');let inList=false;
+const show=(v,now)=>{const still=now||matchMedia('(prefers-reduced-motion:reduce)').matches;scrollTo({top:v=='list'?R0.getBoundingClientRect().top+scrollY-62:0,behavior:still?'instant':'smooth'})};
+const where=()=>{inList=phone.matches&&R0.getBoundingClientRect().top<innerHeight/2;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v=='list')==inList))};
+const fit=()=>{const S=document.documentElement.style,h=HD.offsetHeight;S.setProperty('--stick',62-h+'px');S.setProperty('--used',h+document.querySelector('.f').offsetHeight+44+$('tabs').offsetHeight+'px');map?.invalidateSize({pan:false});where()};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));$('up').onclick=()=>show('list');
+addEventListener('scroll',where,{passive:true});addEventListener('resize',fit);document.fonts?.ready.then(fit);fit();
 const say=(t,html='')=>{$('msg').hidden=false;$('msg').innerHTML=`<p>${t}</p><div>${html}<button data-c>Close</button></div>`;$('msg').onclick=e=>{if('c'in e.target.dataset)$('msg').hidden=true}};
 // Puts you on the map, sorts by nearest and zooms so the closest chargers show.
 function around(p,l,keep){setPos(p,l);if(!keep)st.sort='dist';if(+st.km<25){st.km='25';$('km').value='25'}draw();if(!map)return;// Your spot stays in the exact middle; zoom out just far enough to show the nearest few chargers.
@@ -272,7 +291,7 @@ function fail(e){if(framed)say('This version runs inside Claude, which can\'t se
 $('gps').onclick=locate;
 $('more').onclick=()=>{shown+=30;draw(true)};
 $('list').onclick=e=>{const m=e.target.dataset.m,f=e.target.dataset.f;
-  if(m!=null&&map){const b=view[m];usr=false;map.setView([b.r.y,b.r.x],13,{animate:false});pop(b);$('map').scrollIntoView({block:'start'})}
+  if(m!=null&&map){const b=view[m];usr=false;map.setView([b.r.y,b.r.x],13,{animate:false});pop(b);if(phone.matches)show('map',true);else $('map').scrollIntoView({block:'start'})}
   if(f!=null){const b=view[f],li=e.target.closest('li');if(li.querySelector('.set')){li.querySelector('.set').remove();return}
     const T=tiers(b.r),d=document.createElement('div');d.className='set';d.innerHTML=T.map((t,n)=>`<label>${tk(t)||'Price'} $ per kWh <input data-t="${n}" type="number" inputmode="decimal" step=".01" min="0" max="5" value="${t.q?t.q.hi:''}"></label>`).join('')+`<button>Save</button>${T.some(t=>t.q?.mine)?'<button data-x>Undo my price</button>':''}`;li.append(d);d.querySelector('input').focus();
     d.onclick=v=>{if(v.target.tagName!='BUTTON')return;v.stopPropagation();const undo='x'in v.target.dataset;if(undo)delete mine[b.r.id];
