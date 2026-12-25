@@ -263,7 +263,7 @@ froms();draw();
     if(!framed){try{const j=await(await fetch(API)).json(),{cn,l}=fromApi(j);if(l.length>200){// Government list: refresh working/broken for the sites we hold, and add any new ones it has.
       const S=(r,m)=>/unavailable/.test(r.m||'')?r:{...r,k:r.k.map(k=>{const o=m.k.filter(z=>z[0]==k[0]&&z[1]==k[1]).map(z=>z[3]);return o.length?[k[0],k[1],k[2],o.some(z=>z!=0)?1:0,k[4]]:k})};
       const out=base.map(r=>{if(/^JOLT/i.test(r.o))return r;const m=(/^ChargeNet/.test(r.o)?cn:l).find(c=>c.o==r.o&&near(c,r)<.1);return m?S(r,m):r});
-      const extra=l.filter(c=>!/^(Plug|Vector)/.test(c.o)&&!base.some(r=>near(c,r)<.25)).map(c=>({...c,k:c.k.map(k=>[k[0],k[1],k[2],k[3]==0?0:1])}));rows=prep([...out,...extra]);credit('updated just now');opts();draw()}}catch{}}
+      const extra=l.filter(c=>!/^(Plug|Vector)/.test(c.o)&&!/\bmotel|holiday park|top 10|camp(ing|ground|site)/i.test(c.n)&&!base.some(r=>near(c,r)<.25)).map(c=>({...c,k:c.k.map(k=>[k[0],k[1],k[2],k[3]==0?0:1])}));rows=prep([...out,...extra]);credit('updated just now');opts();draw()}}catch{}}
   }catch{$('sum').textContent='The charger list did not load. Close this page and open it again.'}
   if(!framed&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 }
