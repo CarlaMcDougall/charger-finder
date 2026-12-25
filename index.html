@@ -80,6 +80,7 @@ main{max-width:1240px;margin:auto;padding:0 16px 32px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="roadmap.js"></script>
 <script>
+const droid=/Android/i.test(navigator.userAgent),web=r=>`https://www.google.com/maps/dir/?api=1&destination=${r.y},${r.x}&travelmode=driving&dir_action=navigate`;
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const framed=(()=>{try{return self!==top}catch{return true}})();
@@ -150,8 +151,8 @@ const known=r=>r.ps?[r.ps]:PS.find(p=>near({y:p[1],x:p[2]},r)<.15);
 // The page for this one charger: PlugShare where its number is known, otherwise Open Charge Map (oc = its number there).
 const rev=r=>{const p=known(r);return p?['https://www.plugshare.com/location/'+p[0],'Reviews']:r.oc?['https://openchargemap.org/poi/details/'+r.oc,'This charger\'s page']:null};
 const src=r=>r.u?[r.u,/z\.co\.nz/.test(r.u)?'Z station page':'Centre website']:r.i?['https://map.charge.net.nz/?site='+r.i,'Live price']:/^Tesla Super/.test(r.o)&&r.ref?['https://www.tesla.com/en_nz/findus/location/supercharger/'+r.ref,'Tesla price page']:/^The Lines/.test(r.o)?['https://www.thelinescompany.co.nz/our-network/find-ev-chargers/','OpenLoop price page']:PAGE[r.c]||null;
-const info=r=>[src(r),rev(r)].filter(Boolean).map(([u,t])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`),links=r=>info(r).join('')+`<a href="${go(r)}" target="_blank" rel="noopener">Navigate</a>`;
-const go=r=>`https://www.google.com/maps/dir/?api=1&destination=${r.y},${r.x}&travelmode=driving&dir_action=navigate`,kw=w=>w?w+' kW':'speed not listed',dk=d=>d<10?d.toFixed(1):Math.round(d);
+const info=r=>[src(r),rev(r)].filter(Boolean).map(([u,t])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`),links=r=>info(r).join('')+`<a href="${go(r)}"${droid&&!framed?'':' target="_blank"'} rel="noopener">Navigate</a>`;
+const go=r=>(droid&&!framed?`intent:q=${r.y},${r.x}&mode=d#Intent;scheme=google.navigation;package=com.google.android.apps.maps;S.browser_fallback_url=${encodeURIComponent(web(r))};end`:web(r)),kw=w=>w?w+' kW':'speed not listed',dk=d=>d<10?d.toFixed(1):Math.round(d);
 function total(){const nm=mid?'the middle of the map':st.pos?(st.label||'your spot'):st.from;$('sum').textContent=rows.length?`${view.length} charger site${view.length==1?'':'s'} ${st.km=='9999'?'in NZ':'within '+st.km+' km of '+nm}`+(view.length?'':'. Try a wider distance or fewer filters.'):'Loading chargers…';$('mid').hidden=!mid||!usr}
 function draw(keep){if(!keep)shown=30;store.set('ncf',st);view=calc();total();
   $('list').innerHTML=view.slice(0,shown).map((b,i)=>{const{r,k,q}=b,T=tiers(r),ns=[...new Set(T.map(t=>t.q?.note&&(T.length>1&&T.some(o=>o.q?.note!=t.q.note)?tk(t)+': ':'')+t.q.note).filter(Boolean))],ks=r.k.filter(c=>!(st.ok&&c.s===0)).map(c=>`${esc(c.p)} ${kw(c.w)} ${c.c?'×'+c.c:''}${c.s===0?' (out of service)':''}`).join(', ');
@@ -172,12 +173,12 @@ let on=new Set();let dot=null,tag=null;function pins(add){if(!map)return;if(add!
     m.on('click',()=>pop(b));m.addTo(layer)}
   if(add===true)return;dot=L.marker(P,{interactive:false,keyboard:false,zIndexOffset:9999,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span class="me"></span>'})}).addTo(layer);
   tag=L.marker(P,{interactive:false,keyboard:false,zIndexOffset:-9999,icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="mel">${esc((st.pos?st.label:st.from).split(',')[0])}</span>`})}).addTo(layer)}
-function pop(b){usr=false;$('mid').hidden=true;L.popup({offset:[0,-26]}).setLatLng([b.r.y,b.r.x]).setContent(`<b>${esc(b.r.t)}</b><br>${tiers(b.r).map(t=>`${tk(t)}: ${t.q?`<strong>${ptxt(t.q)}</strong>`+(t.q.hi?' per kWh':'')+(t.q.min?' + '+Math.round(t.q.min*100)+'c a minute':''):'price not listed'}`).join('<br>')}<br>${esc(b.r.c)}, ${dk(b.d)} km<br>${[...info(b.r),`<a href="${go(b.r)}" target="_blank" rel="noopener">Navigate</a>`].join(' · ')}`).openOn(map)}
+function pop(b){usr=false;$('mid').hidden=true;L.popup({offset:[0,-26]}).setLatLng([b.r.y,b.r.x]).setContent(`<b>${esc(b.r.t)}</b><br>${tiers(b.r).map(t=>`${tk(t)}: ${t.q?`<strong>${ptxt(t.q)}</strong>`+(t.q.hi?' per kWh':'')+(t.q.min?' + '+Math.round(t.q.min*100)+'c a minute':''):'price not listed'}`).join('<br>')}<br>${esc(b.r.c)}, ${dk(b.d)} km<br>${[...info(b.r),`<a href="${go(b.r)}"${droid&&!framed?'':' target="_blank"'} rel="noopener">Navigate</a>`].join(' · ')}`).openOn(map)}
 const zoomFor=()=>({10:12,25:11,50:10,100:9,250:7,9999:5})[st.km]||10;
 const centre=()=>{usr=false;map&&map.setView(st.km=="9999"?[-41.2,173]:pos(),zoomFor(),{animate:false})};
 async function setup(){
   map=L.map('map',{preferCanvas:true,zoomControl:true,maxZoom:18,minZoom:5});layer=L.layerGroup();centre();
-  if(framed){map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');map.createPane('base').style.zIndex=200;window.loadPlaces=loadP;const rm=roadMap(map);map.on('click',e=>{const p=rm.place(e.containerPoint);if(!p)return;usr=false;$('mid').hidden=true;const el=document.createElement('div');el.innerHTML=`<b>${esc(p.n)}</b><br>${esc(PD.K[p.k][0])}, ${esc(PD.A[p.a])}<br><a href="${go(p)}" target="_blank" rel="noopener">Directions</a> · <a href="#" data-n>Chargers near here</a>`;el.querySelector('[data-n]').onclick=v=>{v.preventDefault();stopGps();around([p.y,p.x],p.n,true)};L.popup().setLatLng([p.y,p.x]).setContent(el).openOn(map)})}
+  if(framed){map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');map.createPane('base').style.zIndex=200;window.loadPlaces=loadP;const rm=roadMap(map);map.on('click',e=>{const p=rm.place(e.containerPoint);if(!p)return;usr=false;$('mid').hidden=true;const el=document.createElement('div');el.innerHTML=`<b>${esc(p.n)}</b><br>${esc(PD.K[p.k][0])}, ${esc(PD.A[p.a])}<br><a href="${go(p)}"${droid&&!framed?'':' target="_blank"'} rel="noopener">Navigate</a> · <a href="#" data-n>Chargers near here</a>`;el.querySelector('[data-n]').onclick=v=>{v.preventDefault();stopGps();around([p.y,p.x],p.n,true)};L.popup().setLatLng([p.y,p.x]).setContent(el).openOn(map)})}
   else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
   layer.addTo(map);
   // Moving the map by hand makes its middle the new search point. New pins are only added while a finger is down; the full refresh comes when it stops.
