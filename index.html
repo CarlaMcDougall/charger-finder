@@ -1,25 +1,24 @@
 <!DOCTYPE html>
 <html lang="en-NZ"><head><meta charset="utf-8">
 <title>NZ charger finder</title>
-<meta name="claude:search" content="A finder for public electric car chargers across New Zealand. Search a region, town or address, or use your location, then sort chargers by price per kWh, distance or speed in kW on a map and a list. Shows the cost of a top-up, plug types and directions. Blue road-sign look. Also called an EV charging price comparison or charging station map.">
+<meta name="claude:search" content="A finder for public electric car chargers across New Zealand. Search a region, town or address, or use your location, then sort chargers by price per kWh, distance or speed in kW on a map and a list. Shows the cost of a top-up, plug types and directions. Light blue, green and white look. Also called an EV charging price comparison or charging station map.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b4a8f">
+<meta name="theme-color" content="#a9d3f0">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="nz3-192.png"><link rel="apple-touch-icon" href="nz3-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1622);--card:light-dark(#f1f5fa,#15243a);--ink:light-dark(#10202f,#eaf1f8);--soft:light-dark(#4b5d70,#a9bacb);--line:light-dark(#d3dde8,#2a3d55);--sign:#0b4a8f;--go:light-dark(#0b4a8f,#8fc3ff);--sea:light-dark(#cfe3f3,#0a1a2b);--land:light-dark(#fbfaf5,#1f3047);--c1:#0a7a4b;--c2:#a35a00;--c3:#b3261e;--c4:#560b4a;--c0:#5a6875}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--page:#a9d3f0;--bg:#fff;--card:#fff;--ink:#10202f;--soft:#2f4252;--line:#7db2d6;--sign:#a9d3f0;--green:#0a7a4b;--go:#075f3a;--sea:#cfe3f3;--land:#fbfaf5;--c1:#0a7a4b;--c2:#a35a00;--c3:#b3261e;--c4:#560b4a;--c0:#5a6875}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
 button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
 button{cursor:pointer;font-weight:600}select{width:100%}
-:focus-visible{outline:3px solid #ffc928;outline-offset:2px}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{background:var(--sign);color:#fff;padding:8px 12px 10px}
+header{background:var(--sign);color:var(--ink);padding:8px 12px 10px}
 header>div{max-width:1240px;margin:auto}
 h1{font-size:20px;line-height:1.1;margin:0 0 6px;font-weight:700}
 .from{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
@@ -27,9 +26,9 @@ h1{font-size:20px;line-height:1.1;margin:0 0 6px;font-weight:700}
 .ad{flex:1;position:relative}.ad input{width:100%;border:0;padding:0 44px 0 12px;font-size:16px}#clr{position:absolute;right:0;top:0;border:0;background:none;color:var(--soft);font-size:24px;padding:0 14px}
 #sug{position:absolute;left:0;right:0;top:48px;background:var(--bg);color:var(--ink);border-radius:8px;box-shadow:0 4px 18px #0007;max-height:55vh;overflow:auto}#sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);padding:9px 12px;font-weight:600;font-size:15px}#sug small{display:block;font-weight:400;color:var(--soft);font-size:13px}#sug p{margin:0;padding:12px;font-size:14px}
 .from label{min-width:88px}
-.sort{display:flex;margin-top:8px;background:#073568;border-radius:10px;padding:4px}
-.sort button{flex:1;border:0;background:none;color:#fff;padding:0 4px;font-size:15px;min-height:40px}
-.sort [aria-pressed=true]{background:#ffc928;color:#10202f}
+.sort{display:flex;margin-top:8px;background:#fff;border-radius:10px;padding:4px}
+.sort button{flex:1;border:0;background:none;color:var(--go);padding:0 4px;font-size:15px;min-height:40px}
+.sort [aria-pressed=true]{background:var(--green);color:#fff}
 </style>
 <header><div><h1>NZ charger finder</h1>
 <div class="from"><label for="from">Search region</label><div class="ad"><input id="from" type="text" autocomplete="off" enterkeyhint="search" placeholder="Town, address or business" aria-controls="sug"><button id="clr" aria-label="Clear the address">×</button><div id="sug" hidden></div></div></div>
@@ -39,7 +38,7 @@ main{max-width:1240px;margin:auto;padding:0 16px 32px}
 #map{height:70vh;min-height:420px;margin:0 -16px;background:var(--sea);z-index:0}
 .f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 0}
 .f label{font-size:13px;font-weight:500;color:var(--soft)}.f select,.f input[type=number]{width:100%;margin-top:2px}select,.f input[type=number]{font-size:12.5px;min-height:40px;padding:0 4px}
-.f .chk{display:flex;align-items:center;align-self:end;min-height:40px;gap:7px;color:var(--ink);font-size:12.5px;line-height:1.15}.chk input{flex:none;width:22px;min-height:22px;padding:0;margin:0}
+.f .chk{display:flex;align-items:center;align-self:end;min-height:40px;gap:7px;color:var(--ink);font-size:12.5px;line-height:1.15}.chk input{accent-color:var(--green);flex:none;width:22px;min-height:22px;padding:0;margin:0}
 .f2{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;padding:12px 0 8px;font-size:13px;color:var(--soft)}
 .top{display:flex;align-items:center;gap:8px;width:100%}.top label{min-width:88px;color:var(--ink);font-weight:500;line-height:1.25}.top label small{color:var(--soft);font-weight:400}.top input{flex:1;border:2px solid var(--go);appearance:textfield;-moz-appearance:textfield}.top input::-webkit-inner-spin-button{appearance:none;margin:0}
 #sum{font-weight:600;font-size:18px;margin:4px 0 10px}
@@ -47,7 +46,7 @@ main{max-width:1240px;margin:auto;padding:0 16px 32px}
 #mid{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:890;pointer-events:none;border:3px solid #d21f5b;border-radius:50%;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff}#mid::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#d21f5b}
 #gps{position:absolute;right:10px;bottom:30px;z-index:900;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid #0003;border-radius:50%;background:#fff;color:#44566a;box-shadow:0 1px 4px #0005}#gps[aria-pressed=true]{color:#1266d6}#gps[aria-busy=true]{animation:gp 1s infinite alternate}@keyframes gp{to{color:#b9c6d4}}
 #sug .loc{display:flex;align-items:center;gap:10px;color:var(--go)}
-#ld{position:absolute;left:60px;right:12px;top:12px;z-index:940;background:#ffc928;color:#10202e;border-radius:10px;padding:11px 14px;font-weight:600;font-size:15px;text-align:center;box-shadow:0 2px 8px #0006}#ld[hidden]{display:none}
+#ld{position:absolute;left:60px;right:12px;top:12px;z-index:940;background:#fff;color:var(--go);border:2px solid var(--green);border-radius:10px;padding:11px 14px;font-weight:600;font-size:15px;text-align:center;box-shadow:0 2px 8px #0006}#ld[hidden]{display:none}
 #msg{position:absolute;left:12px;right:12px;top:12px;z-index:950;background:var(--bg);color:var(--ink);border-radius:10px;padding:12px 14px;box-shadow:0 2px 12px #0006;font-size:15px}#msg p{margin:0 0 10px}#msg div{display:flex;gap:8px;flex-wrap:wrap}#msg a,#msg button{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--go);font-weight:600;font-size:15px;text-decoration:none}
 .pill.dn{transform:translate(-50%,9px)}.pill.rt{transform:translate(12px,-50%)}.pill.lf{transform:translate(calc(-100% - 12px),-50%)}
 #map:has(.leaflet-popup) .leaflet-control-zoom{display:none}
@@ -56,7 +55,7 @@ main{max-width:1240px;margin:auto;padding:0 16px 32px}
 .pill.dn::after{top:auto;bottom:100%;border:6px solid transparent;border-bottom:9px solid var(--c)}.pill.rt::after{left:auto;right:100%;top:50%;margin:-6px 0 0;border:6px solid transparent;border-right:9px solid var(--c)}.pill.lf::after{left:100%;top:50%;margin:-6px 0 0;border:6px solid transparent;border-left:9px solid var(--c)}
 .me{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#1266d6;border:4px solid #fff;box-shadow:0 0 0 3px #1266d6,0 0 0 14px #1266d633}
 .mel{position:absolute;top:20px;transform:translateX(-50%);background:#1266d6;color:#fff;font:700 13px/1 Barlow,sans-serif;padding:5px 8px;border-radius:6px;white-space:nowrap}
-.leaflet-popup-content{font:15px/1.4 Barlow,sans-serif}.leaflet-popup-content a{color:#0b4a8f;font-weight:600}
+.leaflet-popup-content{font:15px/1.4 Barlow,sans-serif}.leaflet-popup-content a{color:var(--go);font-weight:600}
 @media(max-width:899px){.f{gap:6px;padding:8px 0}main{padding-top:0}.f{margin:0 -6px}.f label>span:first-child:not(:last-child){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.f select{margin-top:0}#map{height:calc(100vh - 290px);height:calc(100svh - 274px);min-height:340px}}
 @media(min-width:900px){main{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:auto 1fr;gap:0 24px}.f{grid-column:2;padding-top:20px}#mapbox{height:calc(100vh - 40px);position:sticky;top:20px;margin:20px 0;grid-column:1;grid-row:1/3}#map{height:100%;border-radius:12px}.r{grid-column:2}#tabs,#up{display:none}}
 /* Phone: a "swipe up" strip under the map, and Map / List buttons fixed at the bottom. The sort buttons stay on screen in the list. */
@@ -68,7 +67,7 @@ body{padding-bottom:var(--bar)}header{position:sticky;top:var(--stick,-200px);z-
 #mapbox .leaflet-bottom{bottom:14px}#gps{bottom:40px}
 .r{min-height:calc(100vh - 120px);min-height:calc(100svh - 120px)}
 #tabs{position:fixed;left:0;right:0;bottom:0;z-index:1100;display:flex;gap:4px;padding:6px 12px calc(6px + env(safe-area-inset-bottom));background:var(--sign)}
-#tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:10px;background:#073568;color:#fff;font-size:18px}#tabs [aria-pressed=true]{background:#ffc928;color:#10202f}}
+#tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:10px;background:#fff;color:var(--go);font-size:18px}#tabs [aria-pressed=true]{background:var(--green);color:#fff}}
 </style>
 <main><div class="f" role="group" aria-label="Filters">
 <label for="km"><span>Distance</span><select id="km"><option value="10">Within 10 km</option><option value="25">Within 25 km</option><option value="50">Within 50 km</option><option value="100">Within 100 km</option><option value="250">Within 250 km</option><option value="9999">All of NZ</option></select></label>
