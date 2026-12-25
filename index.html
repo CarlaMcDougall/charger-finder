@@ -121,7 +121,7 @@ function rate(r,plug,kw){
   if(/^JOLT/i.test(o))return p(.47,.66,'Jolt sets a different price at each charger, shown only in its app. First 7 kWh a day free, plus a connection fee ($1.61 to $2.30 reported) each time',{fee:2.3,free:7});
   if(/^Plug/.test(o))return p(.9,.95,'90c in the Charge Collective app, 95c if you tap a bank card');
   if(/^Hiko/.test(o))return p(.5);
-  if(/^The Lines/.test(o))return p(.7,.7,'OpenLoop app. Plus $1 a minute, so it costs more the slower your car charges',{min:1});
+  if(/^The Lines/.test(o))return p(.7,.7,'OpenLoop app. Unplug when it finishes: after 5 minutes they charge $1 a minute until you do');
   if(/^Counties/.test(o))return ac?null:p(.69,.8,'OpenLoop app. The exact price for each site shows only in the app');
   if(/^Tesla Super/.test(o)&&TS[r.ref])return p(...TS[r.ref],"Tesla's price for other makes of car at this site"+(TS[r.ref][0]<TS[r.ref][1]?'; it changes with the time of day':''));
   if(/^Tesla Super/.test(o))return p(.7,1.15,'Other makes pay more than Teslas. Check the Tesla app that this site takes your car');
@@ -171,8 +171,10 @@ const PAGE={'Meridian Zero':['https://zero.meridianenergy.co.nz/chargers','Zero 
 const PS=[[98334,-39.49248,176.9148],[622864,-39.4934,176.91154],[147411,-39.4955,176.91745],[200435,-39.52568,176.86175],[1457499,-39.63795,176.83876],[633370,-39.63079,176.83064],[147410,-39.63846,176.85056],[337669,-39.62162,176.88977],[119332,-39.17445,176.62494],[90575,-39.9941,176.55538],[166726,-37.77867,175.29876]];
 const known=r=>r.ps?[r.ps]:PS.find(p=>near({y:p[1],x:p[2]},r)<.15);
 // The page for this one charger: PlugShare where its number is known, otherwise Open Charge Map (oc = its number there).
-const rev=r=>{const p=known(r);return p?['https://www.plugshare.com/location/'+p[0],'Reviews']:r.oc?['https://openchargemap.org/poi/details/'+r.oc,'This charger\'s page']:null};
-const src=r=>r.u?[r.u,/z\.co\.nz/.test(r.u)?'Z station page':'Centre website']:r.i?['https://map.charge.net.nz/?site='+r.i,'Live price']:/^Tesla Super/.test(r.o)&&r.ref?['https://www.tesla.com/en_nz/findus/location/supercharger/'+r.ref,'Tesla price page']:/^The Lines/.test(r.o)?['https://www.thelinescompany.co.nz/our-network/find-ev-chargers/','OpenLoop price page']:PAGE[r.c]||null;
+// Open Charge Map prices are years old for most companies, so its page is only linked where our price came from there, or no better page exists.
+const ocOK=r=>/Open Charge Map/.test(r.m||'')||!src(r)&&!/^(Counties|Chargefox)/.test(r.o);
+const rev=r=>{const p=known(r);return p?['https://www.plugshare.com/location/'+p[0],'Reviews']:r.oc&&ocOK(r)?['https://openchargemap.org/poi/details/'+r.oc,'This charger\'s page']:null};
+const src=r=>r.u?[r.u,/z\.co\.nz/.test(r.u)?'Z station page':'Centre website']:r.i?['https://map.charge.net.nz/?site='+r.i,'Live price']:/^Tesla Super/.test(r.o)&&r.ref?['https://www.tesla.com/en_nz/findus/location/supercharger/'+r.ref,'Tesla price page']:/^The Lines/.test(r.o)?['https://www.thelinescompany.co.nz/our-network/find-ev-chargers/','The Lines Company prices']:PAGE[r.c]||null;
 const info=r=>[src(r),rev(r)].filter(Boolean).map(([u,t])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`),links=r=>info(r).join('')+`<a href="${go(r)}"${droid&&!framed?'':' target="_blank"'} rel="noopener">Navigate</a>`;
 const go=r=>(droid&&!framed?`intent:q=${r.y},${r.x}&mode=d#Intent;scheme=google.navigation;package=com.google.android.apps.maps;S.browser_fallback_url=${encodeURIComponent(web(r))};end`:web(r)),kw=w=>w?w+' kW':'speed not listed',dk=d=>d<10?d.toFixed(1):Math.round(d);
 function total(){const nm=st.pos?(st.label||'your spot'):st.from;$('sum').textContent=rows.length?`${view.length} charger site${view.length==1?'':'s'} ${st.km=='9999'?'in NZ':'within '+st.km+' km of '+nm}`+(view.length?'':'. Try a wider distance or fewer filters.'):'Loading chargers…';$('mid').hidden=!mid||!usr;const n=view.length;$('lt').textContent=n?`List (${n})`:'List';$('upt').textContent=n?`Swipe up for the list of ${n} site${n==1?'':'s'}`:'Swipe up for the list'}
